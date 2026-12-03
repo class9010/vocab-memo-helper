@@ -3,303 +3,144 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>초등 영작 문제집 단어 메모 자동 삽입기 (초고속 에디션)</title>
-
-  <!-- Tailwind CSS CDN -->
+  <title>초등 영작·독해 워크시트 단어 메모 자동 삽입기 (초고속 에디션)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Noto Sans KR & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <!-- External Libraries (PDF.js, pdf-lib, JSZip) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
     body {
-      margin: 0;
-      font-family: "Noto Sans KR", "Inter", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f1f5f9;
-      color: #1e293b;
+      color: #0f172a;
     }
-
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    /* Interactive draggable & resizable vocabulary hint box in Review Modal */
-    .vocab-drag-box {
-      position: absolute;
-      touch-action: none;
-      user-select: none;
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    #review-box-overlay {
       cursor: move;
-      border: 2px solid rgba(79, 70, 229, 0.88);
-      border-radius: 6px;
-      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.22);
-      z-index: 15;
-    }
-    .vocab-resize-se {
-      position: absolute;
-      right: -7px;
-      bottom: -7px;
-      width: 16px;
-      height: 16px;
-      border-radius: 9999px;
-      background: #4f46e5;
-      border: 2.5px solid #ffffff;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
-      cursor: nwse-resize;
+      user-select: none;
       touch-action: none;
-      z-index: 25;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
-    .vocab-resize-se::after {
-      content: "";
-      width: 4px;
-      height: 4px;
-      border-right: 1.5px solid #fff;
-      border-bottom: 1.5px solid #fff;
-      transform: translate(-0.5px, -0.5px);
+    #review-resize-handle {
+      cursor: nwse-resize;
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- Top Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">초등 영작 문제집 단어 메모 자동 삽입기</h1>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">⚡ 초고속 에디션</span>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">원본 규격 100% 유지</span>
-          </div>
-          <p class="text-xs text-slate-500 truncate">한→영 영작 핵심 어휘 추출 · 가로 2-up 여백 자동 탐지 · 병렬 초고속 분석 지원</p>
-        </div>
+  <!-- 상단 헤더 -->
+  <header class="bg-slate-900 text-white px-5 py-3 shadow-md flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="bg-indigo-500 text-white font-bold px-2.5 py-1 rounded-lg text-sm tracking-tight shadow">
+        VOCAB MEMO
       </div>
-
-      <!-- API Key Modal Button + Active Model Indicator -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-          <span id="header-model-badge" class="text-indigo-700 font-bold">gemini-3.5-flash-lite</span>
-          <span class="text-slate-300">|</span>
-          <span id="header-concurrency-badge" class="text-amber-700 font-bold">4개 병렬</span>
-        </div>
-
-        <button
-          id="open-api-modal-btn"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
-        >
-          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-          </svg>
-          <span>API 키 · 모델 설정</span>
-          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-        </button>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold leading-tight flex items-center gap-2">
+          워크시트 단어 메모 자동 삽입기
+          <span class="text-xs bg-amber-400 text-slate-900 font-bold px-2 py-0.5 rounded-full">⚡ 초고속 · 통합 에디션</span>
+        </h1>
+        <p class="text-xs text-slate-300">원본 PDF 규격 유지 · 빈 여백 자동 배치 · 영작/해석/퀴즈 워크시트 지원 · 사전 검수</p>
       </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <button id="btn-sample-pdf" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5">
+        <span>📄 샘플 워크시트 PDF 생성</span>
+      </button>
+      <button id="btn-open-api-modal" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+        <span id="api-status-dot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+        <span>Gemini API 키 · 모델 설정</span>
+      </button>
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4 flex flex-col">
-
-    <!-- GLOBAL API ERROR / AUTO-PAUSE WARNING BANNER -->
-    <div id="api-error-banner" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 shadow-sm">
-      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div class="flex items-start gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <h3 id="api-error-banner-title" class="text-sm font-bold text-rose-900">API 호출 오류가 발생했습니다</h3>
-            <p id="api-error-banner-msg" class="text-xs text-rose-800 mt-0.5 break-words leading-relaxed"></p>
-            <p id="api-error-banner-hint" class="text-[11px] text-rose-700 mt-1">
-              API 키가 올바른지, 무료 티어 할당량(429) 초과 여부인지 'API 키 · 모델 설정'의 [API 연결 테스트] 버튼으로 확인해 주세요.
-            </p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0 self-end sm:self-start">
-          <button
-            id="banner-open-api-btn"
-            type="button"
-            class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
-          >API 설정 &amp; 테스트</button>
-          <button
-            id="banner-dismiss-btn"
-            type="button"
-            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer"
-          >닫기</button>
-        </div>
-      </div>
+  <!-- API 경고 배너 (미설정 시 표시) -->
+  <div id="api-warning-banner" class="bg-amber-50 border-b border-amber-200 px-5 py-2 text-xs text-amber-900 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="font-bold">⚠️ Gemini API 키가 설정되지 않았습니다.</span>
+      <span>우측 상단 <strong>[Gemini API 키 · 모델 설정]</strong>에서 키를 입력하고 <strong>[API 연결 테스트]</strong>를 진행해 주세요. (기본 모델: <code class="bg-amber-100 px-1 rounded">gemini-3.5-flash-lite</code>)</span>
     </div>
+    <button id="btn-banner-setup" class="text-amber-800 underline font-semibold shrink-0 hover:text-amber-950">지금 설정하기</button>
+  </div>
 
-    <!-- TOP CARD: Directory Bar + Sample PDF Generator + High-Speed Settings -->
-    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 space-y-4">
+  <!-- 메인 작업 공간 -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 flex flex-col gap-3">
 
-      <!-- Row 1: Directory Input & Action Buttons -->
-      <div id="directory-drop-zone" class="rounded-2xl border-2 border-dashed border-slate-200 hover:border-indigo-300 bg-slate-50/80 p-3.5 transition-colors space-y-2.5">
-        <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
-          <!-- Directory / Filter Input Box -->
-          <div class="relative flex-1">
-            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-              </svg>
-            </div>
-            <input
-              id="directory-input"
-              type="text"
-              placeholder="폴더를 선택하거나 여기로 폴더·PDF를 끌어다 놓으세요 (목록 로드 후 파일명 검색 가능)"
-              class="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-24 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <span id="directory-badge" class="hidden absolute inset-y-0 right-2.5 my-auto h-6 inline-flex items-center px-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
-              PDF 0개
-            </span>
-          </div>
-
-          <!-- Hidden File Inputs -->
-          <input id="folder-input" type="file" webkitdirectory directory multiple class="hidden" />
-          <input id="pdf-files-input" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
-
-          <!-- Loader Buttons -->
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              id="select-folder-btn"
-              type="button"
-              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
-              </svg>
-              <span>폴더 선택</span>
-            </button>
-
-            <button
-              id="add-pdf-btn"
-              type="button"
-              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition cursor-pointer"
-            >
-              <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>개별 PDF 추가</span>
-            </button>
-
-            <button
-              id="generate-sample-btn"
-              type="button"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
-              title="한글 영작 문항 + 영어 해석 문항이 포함된 초등 영작 샘플 PDF 2권을 즉시 생성합니다."
-            >
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-              </svg>
-              <span>샘플 문제집 PDF 생성</span>
-            </button>
-          </div>
+    <!-- 1. 상단 폴더 입력창 & 전역 옵션 바 -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex flex-col gap-3">
+      <!-- 디렉토리 입력 줄 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs font-bold text-slate-700 shrink-0 flex items-center gap-1">
+          <span>📁 작업 폴더 / 파일 불러오기:</span>
+        </label>
+        <div class="flex-1 min-w-[240px] flex items-center bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-600">
+          <input id="dir-display-input" type="text" readonly placeholder="폴더를 선택하거나 PDF 파일들을 아래로 드래그하세요..." class="bg-transparent w-full focus:outline-none text-slate-700 font-medium" />
+          <span id="dir-file-count" class="text-[11px] bg-slate-200 text-slate-700 font-semibold px-2 py-0.5 rounded shrink-0 ml-2">0개 파일</span>
         </div>
-
-        <p class="text-[11px] text-slate-500 flex items-center gap-1.5 flex-wrap">
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]">⚡ 하이브리드 엔진</span>
-          <span>텍스트가 있는 PDF는 <strong>한글+영문 텍스트를 경량 추출</strong>해 초고속 전송하며, 텍스트가 없는 스캔본만 저용량 OCR 이미지로 자동 전환합니다. (완전 빈 페이지만 스킵)</span>
-        </p>
+        <input id="folder-input" type="file" webkitdirectory directory multiple accept=".pdf" class="hidden" />
+        <input id="files-input" type="file" multiple accept=".pdf" class="hidden" />
+        <button id="btn-pick-folder" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition shadow-sm">
+          📂 폴더 선택 (일괄)
+        </button>
+        <button id="btn-pick-files" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-lg transition shadow-sm">
+          📄 PDF 개별 추가
+        </button>
       </div>
 
-      <!-- Row 2: Workbook & High-Speed Execution Settings -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-        <!-- Extraction Mode -->
-        <div class="sm:col-span-2 lg:col-span-3">
-          <label for="extract-mode-select" class="block text-xs font-bold text-indigo-800 mb-1">🎯 어휘 추출 모드</label>
-          <select id="extract-mode-select" class="w-full rounded-xl border border-indigo-300 bg-indigo-50/50 px-2.5 py-2 text-xs sm:text-sm font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="ko_en_both" selected>한→영 영작 + 해석·퀴즈 통합 (추천)</option>
-            <option value="en_only">영어 해석 · 독해 · 퀴즈 전용</option>
-            <option value="ko_only">한→영 영작 전용</option>
-          </select>
-        </div>
-
-        <!-- Target Grade -->
-        <div class="lg:col-span-2">
-          <label for="grade-select" class="block text-xs font-semibold text-slate-600 mb-1">대상 학년</label>
-          <select id="grade-select" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="초등 1학년">초등 1학년</option>
-            <option value="초등 2학년">초등 2학년</option>
+      <!-- 세부 설정 그리드 -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">대상 학년 기준</label>
+          <select id="opt-grade" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
             <option value="초등 3학년">초등 3학년</option>
-            <option value="초등 4학년" selected>초등 4학년</option>
+            <option value="초등 4학년" selected>초등 4학년 (기본)</option>
             <option value="초등 5학년">초등 5학년</option>
             <option value="초등 6학년">초등 6학년</option>
             <option value="중등 1학년">중등 1학년</option>
           </select>
         </div>
 
-        <!-- Max Words -->
-        <div class="lg:col-span-1">
-          <label for="max-words-select" class="block text-xs font-semibold text-slate-600 mb-1">최대 단어</label>
-          <select id="max-words-select" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="4">4개</option>
-            <option value="6">6개</option>
-            <option value="8" selected>8개</option>
-            <option value="10">10개</option>
-            <option value="12">12개</option>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">🎯 어휘 추출 모드</label>
+          <select id="opt-extract-mode" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <option value="mixed" selected>한→영 영작 + 해석·퀴즈 통합 (추천)</option>
+            <option value="english_only">영어 해석 · 독해 · 퀴즈 전용</option>
+            <option value="korean_writing">한→영 영작 문항 전용</option>
           </select>
         </div>
 
-        <!-- Concurrency Pool Size -->
-        <div class="lg:col-span-2">
-          <label for="concurrency-select" class="block text-xs font-bold text-amber-800 mb-1">⚡ 동시 병렬 처리</label>
-          <select id="concurrency-select" class="w-full rounded-xl border border-amber-300 bg-amber-50/60 px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <option value="1">1개 순차 (무료키 안전)</option>
-            <option value="2">2개 병렬</option>
-            <option value="3">3개 병렬</option>
-            <option value="4" selected>4개 병렬 (추천)</option>
-            <option value="5">5개 병렬 (초고속)</option>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">페이지당 최대 단어</label>
+          <select id="opt-max-words" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <option value="5">최대 5개 (초슬림)</option>
+            <option value="8" selected>최대 8개 (추천)</option>
+            <option value="10">최대 10개</option>
+            <option value="12">최대 12개</option>
           </select>
         </div>
 
-        <!-- Global Page Range -->
-        <div class="lg:col-span-2">
-          <label for="global-range-input" class="block text-xs font-bold text-slate-700 mb-1">📄 전역 페이지 범위</label>
-          <input
-            id="global-range-input"
-            type="text"
-            placeholder="전체 (예: 5-20)"
-            class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
-
-        <!-- Font Size (5.0pt ~ 12.0pt) -->
-        <div class="lg:col-span-2">
-          <label for="font-size-select" class="block text-xs font-semibold text-slate-600 mb-1">글자 크기 (5~12pt)</label>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">힌트 글자 크기 (pt)</label>
           <div class="flex items-center gap-1">
-            <button
-              id="global-font-dec-btn"
-              type="button"
-              title="0.5pt 작게"
-              class="px-2 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold leading-none transition cursor-pointer shrink-0"
-            >−</button>
-            <select id="font-size-select" class="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-1.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <button id="btn-font-dec" type="button" class="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg font-bold">−</button>
+            <select id="opt-font-size" class="w-full border border-slate-300 rounded-lg px-1.5 py-1.5 bg-white font-medium text-center focus:ring-2 focus:ring-indigo-500 focus:outline-none">
               <option value="5.0">5.0pt</option>
               <option value="5.5">5.5pt</option>
               <option value="6.0">6.0pt</option>
-              <option value="6.5">6.5pt</option>
+              <option value="6.5">6.5pt (작게)</option>
               <option value="7.0">7.0pt</option>
               <option value="7.5" selected>7.5pt (추천)</option>
               <option value="8.0">8.0pt</option>
@@ -312,671 +153,1925 @@
               <option value="11.5">11.5pt</option>
               <option value="12.0">12.0pt</option>
             </select>
-            <button
-              id="global-font-inc-btn"
-              type="button"
-              title="0.5pt 크게"
-              class="px-2 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold leading-none transition cursor-pointer shrink-0"
-            >+</button>
+            <button id="btn-font-inc" type="button" class="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg font-bold">+</button>
           </div>
         </div>
-      </div>
 
-      <!-- Row 3: Box Style & Exclude Words -->
-      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <div class="sm:col-span-4 lg:col-span-3 flex items-center gap-2">
-          <label for="box-style-select" class="text-xs font-semibold text-slate-600 shrink-0">힌트창 스타일:</label>
-          <select id="box-style-select" class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="bordered" selected>깔끔 테두리형</option>
-            <option value="minimal">미니멀 텍스트형</option>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">⚡ 동시 병렬 처리</label>
+          <select id="opt-concurrency" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <option value="1">1개 순차 (무료키 안전)</option>
+            <option value="3">3개 병렬</option>
+            <option value="4" selected>4개 병렬 (추천)</option>
+            <option value="5">5개 병렬 (초고속)</option>
           </select>
         </div>
-        <div class="sm:col-span-8 lg:col-span-9 flex items-center gap-2">
-          <label for="exclude-words-input" class="text-xs font-semibold text-slate-600 shrink-0">제외 단어 (선택):</label>
-          <input
-            id="exclude-words-input"
-            type="text"
-            placeholder="이미 학습해서 힌트창에서 뺄 영단어를 쉼표로 입력 (예: school, happy, apple)"
-            class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">전역 페이지 범위 (선택)</label>
+          <input id="opt-page-range" type="text" placeholder="예: 5-15, 20 (비우면 전체)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
         </div>
       </div>
 
-      <!-- Live High-Speed Worker Pool Progress Banner -->
-      <div id="global-progress-wrap" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0"></span>
-            <p id="global-progress-text" class="text-xs sm:text-sm font-semibold text-indigo-950 truncate">초고속 병렬 분석 중...</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap shrink-0">
-            <span id="live-worker-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">워커 0/4 활성</span>
-            <span id="live-speed-badge" class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-700 text-[11px] font-bold tabular-nums">0.0초 · 0.0p/s</span>
-            <span id="global-progress-pct" class="text-xs font-bold text-indigo-700 tabular-nums">0%</span>
-            <button
-              id="cancel-task-btn"
-              type="button"
-              class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer"
-            >
-              작업 중지
-            </button>
+      <!-- 박스 스타일 & 진행 상태 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500 font-semibold">메모 디자인:</span>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="radio" name="box-style" value="card" checked class="text-indigo-600" />
+              <span>연한 카드형</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="radio" name="box-style" value="minimal" class="text-indigo-600" />
+              <span>투명 미니멀형</span>
+            </label>
           </div>
         </div>
-        <div class="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-          <div id="global-progress-fill" class="h-full bg-indigo-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+
+        <!-- 실시간 진행률 및 속도 -->
+        <div class="flex items-center gap-3 flex-1 max-w-xl justify-end">
+          <div id="progress-text" class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+            대기 중 (0 / 0 페이지)
+          </div>
+          <div class="w-40 sm:w-56 bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <span id="speed-badge" class="text-[11px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">0.0 p/s</span>
         </div>
       </div>
     </section>
 
-    <!-- BOTTOM 2-COLUMN SPLIT WORKSPACE -->
+    <!-- 2. 좌하단(원본 목록) / 우하단(변환 완료 목록) 2분할 패널 -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-[430px]">
 
-      <!-- LEFT-BOTTOM PANEL: Source PDF List -->
-      <div id="left-panel-drop" class="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-        <div class="px-4 py-3.5 border-b border-slate-100 bg-slate-50/80 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input id="select-all-checkbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
-                <h2 class="text-sm font-bold text-slate-900">원본 PDF 목록</h2>
-              </label>
-              <span id="source-count-badge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">0</span>
-            </div>
-
-            <button
-              id="clear-source-btn"
-              type="button"
-              class="hidden text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition cursor-pointer"
-            >
-              목록 비우기
-            </button>
+      <!-- 좌하단: 원본 PDF 목록 & 일괄 분석/검수 -->
+      <div id="drop-zone" class="bg-white rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 transition shadow-sm flex flex-col overflow-hidden">
+        <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <input id="chk-select-all" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+            <h2 class="text-sm font-bold text-slate-800">📥 원본 PDF 목록 (좌하단)</h2>
+            <span id="source-count-badge" class="text-xs bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded-full">0권</span>
           </div>
 
-          <!-- Left Panel Action Toolbar -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              id="batch-analyze-btn"
-              type="button"
-              disabled
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold shadow-xs transition cursor-pointer"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              <span>1. 선택 파일 일괄 어휘 분석</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-clear-list" class="text-xs text-slate-500 hover:text-rose-600 px-2 py-1.5 rounded hover:bg-slate-200/60 font-medium">
+              비우기
             </button>
-
-            <button
-              id="batch-convert-btn"
-              type="button"
-              disabled
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold shadow-xs transition cursor-pointer"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>2. 선택 파일 일괄 PDF 변환</span>
+            <button id="btn-stop-work" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">
+              ⏹ 작업 중지
+            </button>
+            <button id="btn-analyze-batch" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
+              1. 선택 일괄 어휘 분석
+            </button>
+            <button id="btn-convert-batch" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
+              2. 선택 일괄 PDF 변환
             </button>
           </div>
         </div>
 
-        <!-- Source List Body -->
-        <div id="source-list-container" class="flex-1 overflow-y-auto p-3 space-y-2 max-h-[500px]"></div>
+        <div id="source-list-container" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+          <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-12">
+            <div class="text-3xl mb-2">📂</div>
+            <p class="text-sm font-semibold text-slate-600">여기로 PDF 파일 또는 폴더를 끌어다 놓으세요</p>
+            <p class="text-xs mt-1">또는 상단의 <strong>[폴더 선택]</strong> / <strong>[샘플 워크시트 PDF 생성]</strong> 버튼을 눌러 시작하세요.</p>
+          </div>
+        </div>
       </div>
 
-      <!-- RIGHT-BOTTOM PANEL: Converted PDF List -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-        <div class="px-4 py-3.5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2.5 min-h-[88px]">
+      <!-- 우하단: 변환 완료된 PDF 목록 & 일괄 다운로드 -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <h2 class="text-sm font-bold text-slate-900">변환 완료 PDF 목록</h2>
-            <span id="converted-count-badge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">0</span>
+            <h2 class="text-sm font-bold text-slate-800">📤 변환 완료 PDF 목록 (우하단)</h2>
+            <span id="output-count-badge" class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">0권</span>
           </div>
 
-          <button
-            id="download-zip-btn"
-            type="button"
-            disabled
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold shadow-xs transition cursor-pointer"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span>ZIP 일괄 다운로드</span>
+          <button id="btn-download-zip" disabled class="bg-slate-800 disabled:bg-slate-300 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
+            <span>🗜️ 전체 ZIP 일괄 다운로드</span>
           </button>
         </div>
 
-        <!-- Converted List Body -->
-        <div id="converted-list-container" class="flex-1 overflow-y-auto p-3 space-y-2 max-h-[500px]"></div>
+        <div id="output-list-container" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+          <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-12">
+            <div class="text-3xl mb-2">✨</div>
+            <p class="text-sm font-semibold text-slate-600">변환된 워크시트 PDF가 이곳에 표시됩니다</p>
+            <p class="text-xs mt-1">좌측에서 <strong>[1. 어휘 분석] → [검수하기] → [2. PDF 변환]</strong> 순서로 진행하세요.</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Collapsible Live Activity Log Bar -->
-    <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-      <button
-        id="toggle-log-btn"
-        type="button"
-        class="w-full px-4 py-2.5 flex items-center justify-between gap-3 bg-slate-50/70 hover:bg-slate-100/70 transition text-left cursor-pointer"
-      >
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
-          <span class="text-xs font-bold text-slate-700 shrink-0">실시간 작업 로그</span>
-          <span id="latest-log-summary" class="text-xs text-slate-500 truncate">초고속 엔진 준비 완료 — 먼저 우측 상단에서 API 연결 테스트 후 PDF를 분석해 보세요.</span>
-        </div>
-        <span id="toggle-log-label" class="text-[11px] font-semibold text-indigo-600 shrink-0">펼치기 ▼</span>
-      </button>
-      <div id="activity-log-body" class="hidden border-t border-slate-100 bg-slate-900 text-slate-200 font-mono text-[11px] p-3 max-h-48 overflow-y-auto space-y-1"></div>
+    <!-- 3. 하단 실시간 작업 로그 -->
+    <section class="bg-slate-900 text-slate-200 rounded-xl border border-slate-800 shadow-sm overflow-hidden">
+      <div class="px-4 py-2 bg-slate-800/80 flex items-center justify-between text-xs">
+        <span class="font-bold text-slate-300">📋 실시간 작업 로그 (API 응답 · 추출 모드 · 오류 상세)</span>
+        <button id="btn-clear-log" class="text-slate-400 hover:text-white text-[11px]">로그 지우기</button>
+      </div>
+      <div id="log-console" class="p-3 font-mono text-[11px] h-28 overflow-y-auto custom-scrollbar space-y-1 leading-relaxed">
+        <div class="text-slate-400">[시스템] 준비 완료. Gemini API 키를 설정한 뒤 워크시트 PDF를 불러오세요.</div>
+      </div>
     </section>
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 0: Gemini API Key, Verified Models & 1-Second Connection Test    -->
-  <!-- ===================================================================== -->
-  <div id="api-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center text-xs font-bold">AI</span>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900">Gemini API 키 · 모델 설정</h3>
-        </div>
-        <button id="close-api-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+  <!-- ==================== 모달 1: Gemini API 키 & 모델 설정 ==================== -->
+  <div id="api-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm">🔑 Gemini API 키 및 모델 설정</h3>
+        <button id="btn-close-api-modal" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
       </div>
-
-      <div class="p-5 space-y-4">
+      <div class="p-5 space-y-4 text-xs">
         <div>
-          <label for="api-key-input" class="block text-xs font-bold text-slate-700 mb-1">Google AI Studio API Key</label>
-          <input
-            id="api-key-input"
-            type="password"
-            autocomplete="off"
-            placeholder="AIzaSy... (브라우저 localStorage에 안전하게 저장)"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
-            GitHub Pages 등 외부 주소에서 실행할 때는 반드시 본인의 API 키를 입력해 주세요. 무료 티어 키는 병렬 수를 <strong>1~2개</strong>로 낮추면 429 제한 없이 안정적입니다.
-          </p>
+          <label class="block font-bold text-slate-700 mb-1">Gemini API Key (Google AI Studio 발급)</label>
+          <input id="input-api-key" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1">키는 서버로 전송되지 않으며 현재 브라우저(localStorage)에만 안전하게 저장됩니다.</p>
         </div>
 
         <div>
-          <label for="model-select" class="block text-xs font-bold text-slate-700 mb-1">검증된 Gemini 모델 선택</label>
-          <select id="model-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (기본 · 초고속 추천)</option>
-            <option value="gemini-3.5-flash">gemini-3.5-flash (고정밀 추천)</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash (이전 세대 호환)</option>
+          <label class="block font-bold text-slate-700 mb-1">사용할 Gemini 모델 선택</label>
+          <select id="select-api-model" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (기본 · 초고속 경량 추천)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash (고정밀 추론)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (안정형 범용)</option>
+            <option value="custom">직접 모델명 입력...</option>
           </select>
+          <input id="input-custom-model" type="text" placeholder="예: gemini-3.5-flash-lite" class="hidden mt-2 w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
         </div>
 
-        <div>
-          <label for="custom-model-input" class="block text-xs font-bold text-slate-700 mb-1">직접 모델명 입력 (선택 · 우선 적용)</label>
-          <input
-            id="custom-model-input"
-            type="text"
-            autocomplete="off"
-            placeholder="비워두면 위 선택 모델 사용 (예: gemini-3.5-flash-lite)"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
-
-        <!-- 1-Second Connection Test Area -->
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-slate-700">연결 상태 확인</span>
-            <button
-              id="test-api-btn"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
-            >
-              <span>⚡ API 연결 테스트</span>
+        <!-- 연결 테스트 결과 영역 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700">API 키 및 모델 유효성 확인</span>
+            <button id="btn-test-api" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg transition">
+              ⚡ API 연결 테스트
             </button>
           </div>
-          <div id="api-test-result" class="text-xs text-slate-500 leading-relaxed">
-            테스트 버튼을 눌러 API 키와 선택한 모델이 정상 응답하는지 바로 확인하세요.
+          <div id="api-test-result" class="text-[11px] text-slate-500">
+            키를 입력하고 테스트 버튼을 누르면 즉시 HTTP 응답 코드와 지연 시간을 확인합니다.
           </div>
         </div>
       </div>
-
-      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-        <button id="clear-api-key-btn" type="button" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-600 cursor-pointer">키 초기화</button>
-        <button id="save-api-key-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer">설정 저장</button>
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
+        <button id="btn-cancel-api" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200">닫기</button>
+        <button id="btn-save-api" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">설정 저장</button>
       </div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 1: Pre-Conversion Vocabulary & Blank-Space Review Workspace      -->
-  <!-- ===================================================================== -->
-  <div id="review-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl h-[92vh] flex flex-col overflow-hidden">
-
-      <!-- Modal Header -->
-      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
+  <!-- ==================== 모달 2: 사전 영단어 / 한글 검수 워크스페이스 ==================== -->
+  <div id="review-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs hidden items-center justify-center z-50 p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-[1400px] w-full h-[92vh] flex flex-col overflow-hidden border border-slate-300">
+      <!-- 모달 헤더 -->
+      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 id="review-file-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">사전 검수 워크스페이스</h3>
-              <span id="review-page-mode-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">⚡텍스트 고속</span>
-            </div>
-            <p id="review-file-subtitle" class="text-xs text-slate-500">단어 추가·수정 및 빈 여백 박스 위치·크기 조정이 실시간 반영됩니다.</p>
-          </div>
-        </div>
-        <button id="close-review-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer" aria-label="닫기">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Modal 2-Column Body -->
-      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden min-h-0">
-
-        <!-- Left Pane (7 cols): Interactive Page Preview -->
-        <div class="lg:col-span-7 bg-slate-100 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col overflow-hidden min-h-[340px]">
-          <div class="px-3.5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="flex items-center gap-1.5">
-              <button id="review-prev-page" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold cursor-pointer">이전 페이지</button>
-              <span id="review-page-indicator" class="text-xs font-bold text-slate-800 px-1.5">1 / 1</span>
-              <button id="review-next-page" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold cursor-pointer">다음 페이지</button>
-            </div>
-
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <select id="review-style-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer" title="힌트창 스타일">
-                <option value="bordered" selected>깔끔 테두리형</option>
-                <option value="minimal">미니멀 텍스트형</option>
-              </select>
-              <button id="review-autofit-btn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition cursor-pointer">크기 자동 맞춤</button>
-              <button id="review-redetect-btn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer">빈 공간 재탐지</button>
-              <button id="review-next-candidate-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">다른 여백 위치</button>
-            </div>
-          </div>
-
-          <!-- Page Navigation Pills -->
-          <div id="review-page-pills" class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto shrink-0"></div>
-
-          <!-- Tight Space Warning Banner -->
-          <div id="review-space-warning" class="hidden px-3.5 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-1.5 shrink-0">
-            <svg class="w-4 h-4 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <span>빈 여백이 좁습니다. 힌트창을 드래그해 이동하거나 글자 크기를 줄여 조정해 보세요.</span>
-          </div>
-
-          <!-- Interactive Canvas Stage -->
-          <div class="flex-1 overflow-auto p-4 flex items-start justify-center">
-            <div id="review-stage-wrapper" class="relative inline-block shadow-lg bg-white border border-slate-300">
-              <canvas id="review-page-canvas" class="block bg-white"></canvas>
-              <div id="review-box-overlay" class="vocab-drag-box hidden">
-                <canvas id="review-box-canvas" class="w-full h-full block pointer-events-none"></canvas>
-                <div class="vocab-resize-se" data-handle="se" title="드래그하여 크기 조절"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Stage Status Footer -->
-          <div class="px-3.5 py-2 bg-white border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-500 shrink-0">
-            <span id="review-box-coords" class="truncate">박스 드래그: 위치 이동 · 우하단 점 드래그: 크기 조절</span>
-            <span id="review-layout-hint" class="font-bold text-indigo-700 shrink-0">-</span>
-          </div>
-        </div>
-
-        <!-- Right Pane (5 cols): Editable Vocabulary List & Fine Font Controls -->
-        <div class="lg:col-span-5 bg-white flex flex-col overflow-hidden min-h-0">
-          <div class="px-4 py-3 border-b border-slate-200 space-y-2 bg-slate-50/70 shrink-0">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-bold text-slate-900">
-                  영단어 / 한글 뜻 검수
-                  <span id="review-word-count" class="ml-1 text-xs font-bold text-indigo-600">(0개)</span>
-                </h4>
-                <p class="text-[11px] text-slate-500">수정·추가 시 왼쪽 미리보기에 즉시 반영됩니다.</p>
-              </div>
-
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
-                <span class="text-xs font-semibold text-slate-600">이 페이지 제외</span>
-                <input id="review-exclude-toggle" type="checkbox" class="sr-only peer" />
-                <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-rose-500 relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
-              </label>
-            </div>
-
-            <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
-                <input id="review-auto-fit-toggle" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
-                <span>내용·글자크기 변경 시 박스 크기 자동 맞춤</span>
-              </label>
-              <button
-                id="review-reset-words-btn"
-                type="button"
-                class="text-[11px] font-semibold text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 px-2 py-0.5 rounded-lg transition cursor-pointer"
-              >↺ 초기 분석 결과로 되돌리기</button>
-            </div>
-          </div>
-
-          <!-- Page Error Alert (Shown if this page failed API extraction) -->
-          <div id="review-page-error-box" class="hidden px-4 py-2.5 border-b border-rose-200 bg-rose-50 space-y-1.5 shrink-0">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-rose-800">⚠ 이 페이지 API 분석 실패</span>
-              <button
-                id="review-retry-page-btn"
-                type="button"
-                class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition cursor-pointer"
-              >↻ 이 페이지 다시 분석</button>
-            </div>
-            <p id="review-page-error-text" class="text-[11px] text-rose-700 break-words"></p>
-          </div>
-
-          <!-- Fine-Grained Font Size Controller (5.0pt ~ 12.0pt) -->
-          <div class="px-4 py-2.5 border-b border-slate-200 bg-indigo-50/40 space-y-2 shrink-0">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-bold text-slate-700">글자 크기</span>
-                <span id="review-font-size-badge" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold tabular-nums">7.5pt</span>
-              </div>
-              <button
-                id="review-apply-font-all-btn"
-                type="button"
-                class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition cursor-pointer"
-              >이 크기를 파일 전체 페이지에 적용</button>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <button id="review-font-dec-btn" type="button" class="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer">−</button>
-              <input id="review-font-slider" type="range" min="5.0" max="12.0" step="0.5" value="7.5" class="flex-1 accent-indigo-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg" />
-              <button id="review-font-inc-btn" type="button" class="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer">+</button>
-            </div>
-
-            <div id="review-font-quick-btns" class="flex items-center gap-1 flex-wrap">
-              <span class="text-[10px] font-semibold text-slate-500 mr-0.5">빠른 선택:</span>
-              <button type="button" data-quick-font="5.5" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 transition cursor-pointer">5.5pt</button>
-              <button type="button" data-quick-font="6.5" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 transition cursor-pointer">6.5pt</button>
-              <button type="button" data-quick-font="7.5" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 transition cursor-pointer">7.5pt</button>
-              <button type="button" data-quick-font="8.5" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 transition cursor-pointer">8.5pt</button>
-              <button type="button" data-quick-font="10.0" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 transition cursor-pointer">10pt</button>
-            </div>
-          </div>
-
-          <!-- New Word Quick-Add Bar -->
-          <div class="px-4 py-2.5 border-b border-slate-200 bg-white shrink-0">
-            <div class="flex items-center gap-1.5">
-              <input
-                id="review-new-word-input"
-                type="text"
-                placeholder="새 영단어 (예: flour)"
-                class="w-[38%] rounded-lg border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-              <input
-                id="review-new-meaning-input"
-                type="text"
-                placeholder="한글 뜻 (예: 밀가루)"
-                class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-              <button
-                id="review-add-word-submit"
-                type="button"
-                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition cursor-pointer shadow-xs"
-              >+ 추가</button>
-            </div>
-          </div>
-
-          <!-- Word Rows -->
-          <div id="review-words-list" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
-        </div>
-      </div>
-
-      <!-- Modal Footer -->
-      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div class="text-xs text-slate-500 flex items-center flex-wrap gap-x-3 gap-y-1">
-          <span><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>단어 있음</span>
-          <span><span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1"></span>여백 좁음</span>
-          <span><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span>API 오류</span>
-          <span><span class="inline-block w-2 h-2 rounded-full bg-slate-300 mr-1"></span>제외/빈페이지</span>
-        </div>
-
-        <div class="flex items-center gap-2.5">
-          <button
-            id="review-save-btn"
-            type="button"
-            class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold transition cursor-pointer"
-          >
-            검수 완료 및 저장
-          </button>
-          <button
-            id="review-convert-now-btn"
-            type="button"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
-          >
-            <span>바로 이 파일 변환</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 2: Converted Final PDF Preview Modal                             -->
-  <!-- ===================================================================== -->
-  <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
-        <div class="min-w-0">
-          <h3 id="preview-modal-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">변환 결과 PDF 미리보기</h3>
-          <p id="preview-modal-sub" class="text-xs text-slate-500">원본 PDF 규격 그대로 생성된 최종 파일입니다.</p>
+          <span class="bg-indigo-500 text-white text-xs font-bold px-2.5 py-0.5 rounded">사전 검수</span>
+          <h3 id="review-file-title" class="font-bold text-sm truncate">파일명.pdf</h3>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button id="preview-download-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-            <span>PDF 다운로드</span>
-          </button>
-          <button id="close-preview-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200 cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <button id="btn-review-save-close" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-1.5 rounded-lg shadow">
+            ✔ 검수 완료 및 닫기
           </button>
         </div>
       </div>
 
-      <div class="px-4 py-2 bg-white border-b border-slate-200 flex items-center justify-center gap-3 shrink-0">
-        <button id="preview-prev-btn" type="button" class="px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold cursor-pointer">이전</button>
-        <span id="preview-page-label" class="text-xs font-bold text-slate-700">1 / 1</span>
-        <button id="preview-next-btn" type="button" class="px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold cursor-pointer">다음</button>
-      </div>
+      <!-- 모달 본문: 좌측 페이지 미리보기 + 드래그 박스 / 우측 단어 편집 & 크기 조절 -->
+      <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
 
-      <div class="flex-1 overflow-auto bg-slate-200/70 p-4 flex items-start justify-center">
-        <canvas id="preview-pdf-canvas" class="shadow-xl bg-white max-w-full h-auto border border-slate-300"></canvas>
+        <!-- 좌측: 페이지 탐색 & 캔버스 미리보기 -->
+        <div class="lg:w-[58%] bg-slate-200/80 border-b lg:border-b-0 lg:border-r border-slate-300 flex flex-col overflow-hidden">
+          <!-- 페이지 썸네일/번호 탭 -->
+          <div id="review-page-tabs" class="bg-white px-3 py-2 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
+          </div>
+
+          <!-- 캔버스 스테이지 -->
+          <div class="flex-1 overflow-auto custom-scrollbar p-4 flex items-center justify-center relative">
+            <div id="review-canvas-wrapper" class="relative shadow-xl bg-white inline-block">
+              <canvas id="review-canvas" class="block max-w-full h-auto"></canvas>
+              <!-- 드래그 가능한 힌트 박스 오버레이 -->
+              <div id="review-box-overlay" class="hidden absolute border-2 border-indigo-600 bg-indigo-500/10 rounded shadow-sm group">
+                <div class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-br inline-block pointer-events-none">
+                  드래그하여 위치 이동
+                </div>
+                <div id="review-resize-handle" title="드래그하여 크기 조절" class="w-3.5 h-3.5 bg-indigo-600 border-2 border-white rounded-full absolute -right-1.5 -bottom-1.5 shadow"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 하단 여백/위치 컨트롤 -->
+          <div class="bg-white px-4 py-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+            <div class="flex items-center gap-2">
+              <button id="btn-redetect-space" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold px-2.5 py-1 rounded">
+                🔍 빈 여백 자동 재탐지
+              </button>
+              <button id="btn-next-candidate" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold px-2.5 py-1 rounded">
+                🔄 다른 여백 후보 위치
+              </button>
+              <button id="btn-fit-box-size" class="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-semibold px-2.5 py-1 rounded">
+                📐 내용에 딱 맞게 축소
+              </button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 font-semibold text-rose-600 cursor-pointer">
+              <input id="chk-skip-page" type="checkbox" class="rounded text-rose-600" />
+              <span>이 페이지는 메모 제외</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 우측: 단어 추가 · 수정 · 글자 크기 정밀 조절 패널 -->
+        <div class="lg:w-[42%] bg-white flex flex-col overflow-hidden">
+          <!-- 상단 상태 & 페이지 재분석 -->
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <div class="text-xs">
+              <span id="review-page-status-badge" class="font-bold text-slate-700">1 페이지</span>
+              <span id="review-mode-tag" class="ml-1.5 text-[11px] text-slate-500"></span>
+            </div>
+            <button id="btn-reanalyze-page" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-2.5 py-1 rounded shadow-xs">
+              ↻ 이 페이지 AI 다시 분석
+            </button>
+          </div>
+
+          <!-- 글자 크기 세밀 조절 바 (5.0 ~ 12.0pt) -->
+          <div class="px-4 py-2.5 bg-indigo-50/60 border-b border-indigo-100 space-y-2 text-xs shrink-0">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-indigo-950">🔠 힌트 글자 크기: <span id="review-font-label" class="text-indigo-600 font-mono">7.5pt</span></span>
+              <button id="btn-apply-font-all" class="text-[11px] bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold px-2 py-0.5 rounded">
+                파일 전체 페이지에 동일 적용
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-rev-font-dec" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-bold hover:bg-slate-100">−</button>
+              <input id="review-font-slider" type="range" min="5.0" max="12.0" step="0.5" value="7.5" class="flex-1 accent-indigo-600 cursor-pointer" />
+              <button id="btn-rev-font-inc" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-bold hover:bg-slate-100">+</button>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-[11px] text-slate-500 mr-1">빠른 선택:</span>
+              <button type="button" data-qfont="5.5" class="qfont-btn text-[11px] px-2 py-0.5 bg-white border border-slate-200 rounded hover:border-indigo-400">5.5pt</button>
+              <button type="button" data-qfont="6.5" class="qfont-btn text-[11px] px-2 py-0.5 bg-white border border-slate-200 rounded hover:border-indigo-400">6.5pt</button>
+              <button type="button" data-qfont="7.5" class="qfont-btn text-[11px] px-2 py-0.5 bg-white border border-slate-200 rounded hover:border-indigo-400">7.5pt</button>
+              <button type="button" data-qfont="8.5" class="qfont-btn text-[11px] px-2 py-0.5 bg-white border border-slate-200 rounded hover:border-indigo-400">8.5pt</button>
+              <button type="button" data-qfont="10.0" class="qfont-btn text-[11px] px-2 py-0.5 bg-white border border-slate-200 rounded hover:border-indigo-400">10.0pt</button>
+            </div>
+          </div>
+
+          <!-- 새 단어 추가 입력 바 -->
+          <div class="p-3 bg-slate-50 border-b border-slate-200 shrink-0">
+            <div class="text-[11px] font-bold text-slate-600 mb-1.5">➕ 새 영단어 / 숙어 직접 추가</div>
+            <div class="flex items-center gap-1.5">
+              <input id="new-word-en" type="text" placeholder="영단어 (예: flour)" class="w-[40%] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <input id="new-word-ko" type="text" placeholder="한글 뜻 (예: 밀가루)" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <button id="btn-add-word" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">
+                추가
+              </button>
+            </div>
+          </div>
+
+          <!-- 추출된 단어 편집 리스트 -->
+          <div id="review-word-list" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+          </div>
+
+          <!-- 하단 초기화 툴바 -->
+          <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs shrink-0">
+            <label class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
+              <input id="chk-auto-fit-on-edit" type="checkbox" checked class="rounded text-indigo-600" />
+              <span>단어/크기 수정 시 박스 크기 자동 맞춤</span>
+            </label>
+            <button id="btn-reset-words" class="text-slate-500 hover:text-indigo-600 font-semibold">
+              ↺ AI 원본 추출값 복원
+            </button>
+          </div>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 3: 변환 완료 PDF 미리보기 ==================== -->
+  <div id="preview-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
+        <h3 id="preview-title" class="font-bold text-sm truncate">변환 결과 미리보기</h3>
+        <button id="btn-close-preview" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <iframe id="preview-iframe" class="flex-1 w-full bg-slate-100"></iframe>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 1. Constants, Verified Models, Font Metrics & Application State
-    // =========================================================================
-    const STORAGE_KEY_API = 'gemini_api_key';
-    const STORAGE_KEY_MODEL = 'vocab_memo_gemini_model_v4';
-    const STORAGE_KEY_CUSTOM_MODEL = 'vocab_memo_gemini_custom_model_v4';
-    const ALLOWED_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
-    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-    const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const KOREAN_FONT_STACK = '"Noto Sans KR", "Inter", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-// ... existing code ... -->
-      // API Modal
-      apiModal: document.getElementById('api-modal'),
-      closeApiModalBtn: document.getElementById('close-api-modal-btn'),
-      apiKeyInput: document.getElementById('api-key-input'),
-      modelSelect: document.getElementById('model-select'),
-      customModelInput: document.getElementById('custom-model-input'),
-      testApiBtn: document.getElementById('test-api-btn'),
-      apiTestResult: document.getElementById('api-test-result'),
-      saveApiKeyBtn: document.getElementById('save-api-key-btn'),
-      clearApiKeyBtn: document.getElementById('clear-api-key-btn'),
-// ... existing code ... -->
-    function getActiveModelName() {
-      const custom = el.customModelInput ? el.customModelInput.value.trim() : '';
-      if (custom) return custom;
-      const val = el.modelSelect.value;
-      return ALLOWED_MODELS.includes(val) ? val : DEFAULT_MODEL;
+    // PDF.js 워커 설정
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
-// ... existing code ... -->
-    function buildVocabPrompt(settings) {
-      const excludeRule = settings.excludeWords
-        ? `\n- 아래 단어는 이미 학습했으므로 반드시 제외해: ${settings.excludeWords}`
-        : '';
 
-      if (settings.extractMode === 'en_only') {
-        return `너는 한국 초등 영어 전문 교사야.
-주어진 영어 해석·독해·문법 퀴즈 워크시트 페이지에서 **이미 인쇄되어 있는 영어 단어/숙어** 중, **${settings.grade}** 학생이 해석하거나 문제를 풀 때 어려워할 핵심 어휘만 골라 뜻을 정리해 줘.
+    // ==================== 전역 상태 관리 ====================
+    const STORAGE_KEY_API = 'vocab_helper_gemini_api_key_v3';
+    const STORAGE_KEY_MODEL = 'vocab_helper_gemini_model_v3';
 
-[추출 규칙]
-1. 한글로만 된 문제나 문제 지시문(예: "Choose the correct answer", "Fill in the blank", "Read and answer" 등)은 제외하고, 실제 영어 본문·예문·보기 속 핵심 어휘를 우선 추출해.
-2. 교재 헤더/푸터 정보(예: Ascent English, Grammar Inside Starter, Word Training, PAGE, Name, 전화번호 등)는 절대 추출하지 마.
-3. 아주 기초적인 기능어(I, you, he, she, is, are, am, a, an, the, in, on, to, my, this, that)나 최하위 기초 단어(apple, cat, dog, book, school, happy, go, like)만 제외하고, **${settings.grade}** 학생에게 실질적으로 도움이 되는 명사·동사·형용사·부사·숙어를 적극 골라줘.
-4. 표지나 안내문만 있는 페이지라면 빈 배열([])을 반환해.
-5. 최대 ${settings.maxWords}개까지 가장 도움이 되는 순서대로 추려줘.
-6. 영단어는 기본형(원형)으로 적고, 한글 뜻은 초등학생 눈높이에 맞게 1~2개의 짧고 명확한 표현으로 적어줘.${excludeRule}`;
+    const state = {
+      apiKey: localStorage.getItem(STORAGE_KEY_API) || '',
+      model: localStorage.getItem(STORAGE_KEY_MODEL) || 'gemini-3.5-flash-lite',
+      files: [], // { id, name, fileObj, arrayBuffer, numPages, selected, pageRange, status, analyzedCount, errorCount, pages: [] }
+      outputs: [], // { id, sourceId, fileName, blob, url, pageCount, wordCount, createdAt }
+      isWorking: false,
+      abortFlag: false,
+      review: {
+        fileId: null,
+        pageIndex: 0,
+        canvasScale: 1,
+        dragMode: null, // 'move' | 'resize'
+        startX: 0,
+        startY: 0,
+        origBox: null
       }
+    };
 
-      if (settings.extractMode === 'ko_only') {
-        return `너는 한국 초등 영어 영작 전문 교사야.
-주어진 워크시트 페이지에서 **한글 문장을 영어로 영작(한→영)**해야 하는 문항들을 집중적으로 살펴보고, **${settings.grade}** 학생이 영어로 옮겨 쓸 때 스펠링이나 단어를 몰라 막힐 만한 핵심 영단어와 뜻을 골라 정리해 줘.
-
-[추출 규칙]
-1. 한글 영작 문항(예: "우리는 밀가루가 필요하다" → flour: 밀가루, "그 정보는 유용하다" → information: 정보, useful: 유용한, "그들은 강당에 있지 않다" → auditorium: 강당)에 필요한 핵심 영단어를 최우선으로 추출해.
-2. 교재 헤더/푸터(Ascent English, Grammar Inside Starter, Word Training, PAGE, Name 등)와 최기초 기능어(I, you, he, she, is, are, a, the, my, this, that, go, like, cat, dog, book, school)는 제외해.
-3. 표지·목차·완전 안내 페이지로 영작 문항이 전혀 없을 때만 빈 배열([])을 반환해.
-4. 최대 ${settings.maxWords}개까지 가장 도움이 되는 순서대로 추려줘.
-5. 영단어는 기본형(원형)으로 적고, 한글 뜻은 초등학생 눈높이에 맞게 1~2개의 짧고 명확한 표현으로 적어줘.${excludeRule}`;
-      }
-
-      // Default: 'ko_en_both' (한→영 영작 + 해석·퀴즈 통합 모드)
-      return `너는 한국 초등 영어 영작/독해/문법 전문 교사야.
-주어진 문제집 페이지는 초등학생이 **한글 문장을 영어로 영작(한→영)**하거나 **영어 문장/지문/퀴즈를 해석하고 푸는** 워크시트야.
-**${settings.grade}** 학생이 이 페이지의 문제를 스스로 풀 때 가장 필요로 할 핵심 영단어와 뜻을 골라 정리해 줘.
-
-[핵심 추출 규칙]
-1. **한글 영작 문항 대응:** 페이지에 한글로만 제시된 영작 문항(예: "우리는 밀가루가 필요하다" → flour: 밀가루, "그 정보는 유용하다" → information: 정보, useful: 유용한, "그들은 강당에 있지 않다" → auditorium: 강당, "그녀는 너의 이웃이니?" → neighbor: 이웃)을 영어로 쓸 때 초등학생이 스펠링이나 단어를 몰라 막힐 만한 핵심 영단어(명사·동사·형용사·부사·숙어)를 반드시 포함해 줘!
-2. **영어 해석·독해·퀴즈 문항 대응:** 페이지에 인쇄된 영어 문장·지문·배열·퀴즈 속에서도 **${settings.grade}** 수준에서 헷갈리거나 도움이 되는 핵심 단어(예: cousin, empty, umbrella, traffic, nervous, schedule, homeroom teacher 등)를 함께 포함해 줘.
-3. **제외 대상:** 교재 제목/머리말/꼬리말(Ascent English, Grammar Inside Starter, Word Training, Step, PAGE, Name 등)과 최기초 기능어(I, you, he, she, is, are, a, the, my, this, that, go, like, cat, dog, book, school)는 제외해.
-4. **적극 추출:** 기초 문법 워크시트(Starter 수준)라도 학생이 영작·해석할 때 실제로 막히는 명사·동사·형용사·부사 어휘를 지나치게 보수적으로 버리지 말고, 해당 페이지에서 공부할 가치가 있는 단어를 **최대 ${settings.maxWords}개**까지 충실하게 골라줘.
-5. **표지/목차/완전 안내 페이지**로 영작·해석·퀴즈 문제가 전혀 없을 때만 빈 배열([])을 반환해.
-6. 영단어는 기본형(원형)으로 적고, 한글 뜻은 초등학생 눈높이에 맞게 짧고 명확하게(1~2개 표현) 적어줘.${excludeRule}`;
+    // ==================== 유틸리티 함수 ====================
+    function addLog(msg, type = 'info') {
+      const consoleEl = document.getElementById('log-console');
+      const time = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+      const line = document.createElement('div');
+      const colors = {
+        info: 'text-slate-300',
+        success: 'text-emerald-400',
+        warn: 'text-amber-300',
+        error: 'text-rose-400 font-semibold'
+      };
+      line.className = colors[type] || colors.info;
+      line.textContent = `[${time}] ${msg}`;
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
     }
-// ... existing code ... -->
-    /**
-     * 1-Second API Connection Test inside the API Settings Modal
-     */
-    async function runApiConnectionTest() {
-      const apiKey = el.apiKeyInput.value.trim();
-      const modelName = getActiveModelName();
 
-      el.testApiBtn.disabled = true;
-      el.apiTestResult.className = 'text-xs text-indigo-700 font-semibold';
-      el.apiTestResult.textContent = `⏳ ${modelName} 모델로 연결 테스트 중...`;
+    function updateApiBadge() {
+      const dot = document.getElementById('api-status-dot');
+      const banner = document.getElementById('api-warning-banner');
+      if (state.apiKey && state.apiKey.trim().length > 10) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        banner.classList.add('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function parsePageRange(rangeStr, totalPages) {
+      if (!rangeStr || !rangeStr.trim()) {
+        return Array.from({ length: totalPages }, (_, i) => i);
+      }
+      const indices = new Set();
+      const parts = rangeStr.split(',');
+      for (const part of parts) {
+        const trimmed = part.trim();
+        if (!trimmed) continue;
+        if (trimmed.includes('-')) {
+          const [s, e] = trimmed.split('-').map(n => parseInt(n.trim(), 10));
+          if (!isNaN(s) && !isNaN(e)) {
+            const start = Math.max(1, Math.min(s, e));
+            const end = Math.min(totalPages, Math.max(s, e));
+            for (let p = start; p <= end; p++) indices.add(p - 1);
+          }
+        } else {
+          const p = parseInt(trimmed, 10);
+          if (!isNaN(p) && p >= 1 && p <= totalPages) {
+            indices.add(p - 1);
+          }
+        }
+      }
+      return Array.from(indices).sort((a, b) => a - b);
+    }
+
+    // ==================== Gemini API 호출 & 연결 테스트 ====================
+    async function callGeminiAPI({ parts, useJsonSchema = true }) {
+      if (!state.apiKey) {
+        throw new Error('API 키가 설정되지 않았습니다.');
+      }
+      const modelName = state.model.trim() || 'gemini-3.5-flash-lite';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+
+      const body = {
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: 0.2
+        }
+      };
+
+      if (useJsonSchema) {
+        body.generationConfig.responseMimeType = 'application/json';
+        body.generationConfig.responseSchema = {
+          type: 'OBJECT',
+          properties: {
+            items: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  word: { type: 'STRING' },
+                  meaning: { type: 'STRING' }
+                },
+                required: ['word', 'meaning']
+              }
+            }
+          },
+          required: ['items']
+        };
+      }
 
       const t0 = performance.now();
-      try {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }],
-            generationConfig: { maxOutputTokens: 10, temperature: 0 },
-          }),
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const elapsed = Math.round(performance.now() - t0);
+
+      if (!res.ok) {
+        let errMsg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson.error && errJson.error.message) {
+            errMsg += `: ${errJson.error.message}`;
+          }
+        } catch (_) {}
+        const err = new Error(errMsg);
+        err.status = res.status;
+        err.elapsed = elapsed;
+        throw err;
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return { text, status: res.status, elapsed };
+    }
+
+    function buildExtractionPrompt(grade, maxWords, mode) {
+      let modeInstruction = '';
+      if (mode === 'mixed') {
+        modeInstruction = `
+- 이 워크시트는 **한글 문장을 영어로 영작하는 문항**과 **영어 문장 해석/문법/퀴즈 문항**이 함께 포함되어 있습니다.
+- 한글 영작 문항(예: "우리는 밀가루가 필요하다", "그 정보는 유용하다", "나는 공항에서 여권을 잃어버렸다")의 경우, 학생이 영작할 때 반드시 알아야 하지만 ${grade} 수준에서 떠올리기 어려운 핵심 영단어(예: flour : 밀가루, information : 정보, useful : 유용한, passport : 여권, airport : 공항)를 추출하세요.
+- 영어 문장이나 선택지·보기에 등장하는 단어 중에서도 ${grade} 수준을 넘는 핵심 영단어/숙어를 함께 추출하세요.`;
+      } else if (mode === 'english_only') {
+        modeInstruction = `
+- 페이지 내 **영어 지문, 영어 예문, 영어 퀴즈 문항**에 등장하는 단어 중 ${grade} 수준을 넘는 핵심 영단어나 숙어를 추출하세요. (한글 문장 번역용 단어는 제외)`;
+      } else {
+        modeInstruction = `
+- 페이지 내 **한글 영작 문항**을 영어로 옮길 때 필요한 핵심 영단어/숙어 중 ${grade} 수준에서 어려워할 단어를 추출하세요.`;
+      }
+
+      return `당신은 한국 초·중등 영어 교사입니다.
+제공된 워크시트 페이지 내용을 분석하여 **${grade}** 학생이 문제를 풀 때 어려워할 만한 핵심 영단어 또는 숙어를 최대 ${maxWords}개 추출하세요.
+
+[추출 규칙]
+${modeInstruction}
+1. ${grade} 수준의 매우 기초적인 단어(예: apple, dog, happy, school, book, go, eat, like, I, you, my 등)는 제외하세요.
+2. 표지, 목차, 단순 1~5형식 한글 문법 개념 설명만 있고 영작·해석 문항이 전혀 없는 페이지는 빈 배열([])을 반환하세요.
+3. 단어는 기본형(원형)으로 적고, 뜻은 초등학생 눈높이에 맞게 1~2개의 간결한 한글 뜻으로 적으세요. (예: "결정하다", "~을 준비하다")
+4. 중복되는 단어는 1번만 포함하세요.`;
+    }
+
+    // ==================== 2D 그리드 기반 빈 여백 자동 탐지 ====================
+    function detectEmptySpaceCandidates(canvas, pdfWidth, pdfHeight) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      // 비백색 픽셀 비율 확인 (완전 백지 감지)
+      let nonWhitePixels = 0;
+      const sampleStep = 8;
+      let sampledTotal = 0;
+      for (let y = 0; y < h; y += sampleStep) {
+        for (let x = 0; x < w; x += sampleStep) {
+          const idx = (y * w + x) * 4;
+          sampledTotal++;
+          if (imgData[idx] < 245 || imgData[idx + 1] < 245 || imgData[idx + 2] < 245) {
+            nonWhitePixels++;
+          }
+        }
+      }
+      const inkRatio = sampledTotal > 0 ? nonWhitePixels / sampledTotal : 0;
+
+      // 그리드 분할 (가로형 2-up 워크시트 대응을 위해 가로 24 x 세로 32)
+      const cols = 24;
+      const rows = 32;
+      const cellW = w / cols;
+      const cellH = h / rows;
+
+      // 외곽 여백 1칸 제외하고 빈 셀 판별
+      const emptyGrid = Array.from({ length: rows }, () => Array(cols).fill(false));
+      for (let r = 1; r < rows - 1; r++) {
+        for (let c = 1; c < cols - 1; c++) {
+          const x0 = Math.floor(c * cellW);
+          const y0 = Math.floor(r * cellH);
+          const x1 = Math.floor((c + 1) * cellW);
+          const y1 = Math.floor((r + 1) * cellH);
+          let dirty = 0;
+          let count = 0;
+          for (let y = y0; y < y1; y += 2) {
+            for (let x = x0; x < x1; x += 2) {
+              const i = (y * w + x) * 4;
+              count++;
+              if (imgData[i] < 242 || imgData[i + 1] < 242 || imgData[i + 2] < 242) {
+                dirty++;
+              }
+            }
+          }
+          emptyGrid[r][c] = count > 0 && (dirty / count) < 0.015;
+        }
+      }
+
+      // 빈 직사각형 영역 후보 수집 (하단·우측 우선 가중치)
+      const candidates = [];
+      for (let r = 1; r < rows - 1; r++) {
+        for (let c = 1; c < cols - 1; c++) {
+          if (!emptyGrid[r][c]) continue;
+          let maxC = cols - 1;
+          for (let rr = r; rr < rows - 1; rr++) {
+            if (!emptyGrid[rr][c]) break;
+            let cc = c;
+            while (cc < maxC && emptyGrid[rr][cc]) cc++;
+            maxC = cc;
+            const spanC = maxC - c;
+            const spanR = rr - r + 1;
+            if (spanC >= 5 && spanR >= 2) {
+              const area = spanC * spanR;
+              // 하단 및 우측에 가까울수록 높은 점수 부여
+              const bottomBias = (rr / rows) * 18;
+              const rightBias = (maxC / cols) * 8;
+              candidates.push({
+                x: (c / cols) * pdfWidth,
+                y: (r / rows) * pdfHeight,
+                w: (spanC / cols) * pdfWidth,
+                h: (spanR / rows) * pdfHeight,
+                score: area + bottomBias + rightBias
+              });
+            }
+          }
+        }
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+
+      // 서로 겹치지 않는 상위 후보 5개 추리기
+      const filtered = [];
+      for (const cand of candidates) {
+        const overlaps = filtered.some(f =>
+          Math.abs(f.x - cand.x) < pdfWidth * 0.15 && Math.abs(f.y - cand.y) < pdfHeight * 0.12
+        );
+        if (!overlaps) filtered.push(cand);
+        if (filtered.length >= 5) break;
+      }
+
+      // 적절한 빈 공간을 못 찾은 경우 우하단 기본 여백 폴백
+      if (filtered.length === 0) {
+        filtered.push({
+          x: pdfWidth * 0.52,
+          y: pdfHeight * 0.84,
+          w: pdfWidth * 0.43,
+          h: pdfHeight * 0.11,
+          score: 1
         });
+      }
 
-        const ms = Math.round(performance.now() - t0);
-        if (!res.ok) {
-          let errMsg = res.statusText || '요청 실패';
+      return { inkRatio, candidates: filtered };
+    }
+
+    // 실제 단어 수와 글자 크기에 맞춰 힌트 박스를 아담하게 축소(Shrink-to-Fit)
+    function computeCompactBox(candidateRect, words, fontSize, pdfWidth, pdfHeight) {
+      if (!words || words.length === 0) {
+        return { ...candidateRect };
+      }
+      const cols = words.length <= 3 ? 1 : 2;
+      const rows = Math.ceil(words.length / cols);
+      const lineHeight = fontSize * 1.48;
+      const headerHeight = fontSize + 7;
+      const padX = 8;
+      const padY = 6;
+
+      // 단어 길이에 따른 필요 너비 계산
+      let maxCharScore = 14;
+      for (const item of words) {
+        const len = (item.word || '').length + (item.meaning || '').length * 1.65;
+        if (len > maxCharScore) maxCharScore = len;
+      }
+      const singleColW = Math.min(Math.max(maxCharScore * (fontSize * 0.56) + 18, 105), pdfWidth * 0.44);
+      let targetW = cols === 1 ? singleColW : Math.min(singleColW * 1.95, pdfWidth * 0.88);
+      let targetH = headerHeight + rows * lineHeight + padY * 2;
+
+      // 후보 영역 크기 내로 제한하되 최소 가독 크기 보장
+      targetW = Math.max(Math.min(targetW, Math.max(candidateRect.w, 130)), 110);
+      targetH = Math.max(Math.min(targetH, Math.max(candidateRect.h, targetH)), 32);
+
+      // 후보 영역의 우하단 구석에 단정하게 배치
+      let x = candidateRect.x + Math.max(0, candidateRect.w - targetW);
+      let y = candidateRect.y + Math.max(0, candidateRect.h - targetH);
+
+      // 페이지 경계 안전 클램핑
+      x = Math.max(12, Math.min(x, pdfWidth - targetW - 12));
+      y = Math.max(12, Math.min(y, pdfHeight - targetH - 12));
+
+      return { x, y, w: targetW, h: targetH };
+    }
+
+    // ==================== PDF 파일 로드 & 초기화 ====================
+    async function loadPdfFiles(fileList) {
+      const pdfs = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.pdf'));
+      if (pdfs.length === 0) {
+        addLog('선택된 항목 중 PDF 파일이 없습니다.', 'warn');
+        return;
+      }
+
+      // 폴더 경로 표시 업데이트
+      const firstRel = pdfs[0].webkitRelativePath;
+      if (firstRel && firstRel.includes('/')) {
+        const folderName = firstRel.split('/')[0];
+        document.getElementById('dir-display-input').value = `📁 ${folderName}/ (하위 포함 ${pdfs.length}개 PDF)`;
+      } else {
+        document.getElementById('dir-display-input').value = `📄 직접 선택된 파일 (${pdfs.length}개 PDF)`;
+      }
+
+      const globalRange = document.getElementById('opt-page-range').value.trim();
+
+      for (const file of pdfs) {
+        try {
+          const buf = await file.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({ data: buf.slice(0) });
+          const pdfDoc = await loadingTask.promise;
+          const numPages = pdfDoc.numPages;
+
+          const fileItem = {
+            id: 'pdf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            name: file.name,
+            arrayBuffer: buf,
+            numPages,
+            selected: true,
+            pageRange: globalRange,
+            status: 'ready', // ready | analyzing | analyzed | error | converting | done
+            analyzedCount: 0,
+            errorCount: 0,
+            pages: Array.from({ length: numPages }, (_, idx) => ({
+              pageIndex: idx,
+              status: 'pending', // pending | analyzed | skipped | error
+              extractModeUsed: '',
+              errorMsg: '',
+              words: [],
+              origWords: [],
+              skipMemo: false,
+              fontSize: parseFloat(document.getElementById('opt-font-size').value) || 7.5,
+              pdfWidth: 595,
+              pdfHeight: 842,
+              candidates: [],
+              candidateIdx: 0,
+              box: null
+            }))
+          };
+
+          state.files.push(fileItem);
+          addLog(`불러옴: ${file.name} (총 ${numPages}페이지)`, 'info');
+        } catch (err) {
+          addLog(`파일 읽기 실패 (${file.name}): ${err.message}`, 'error');
+        }
+      }
+
+      renderSourceList();
+    }
+
+    // ==================== 샘플 워크시트 PDF 자동 생성 (내장 PDF 엔진) ====================
+    async function generateSampleWorkbooks() {
+      addLog('샘플 초등 영작·해석 워크시트 PDF 2권을 생성하는 중...', 'info');
+      const samples = [
+        {
+          filename: '샘플_초등영작_Grammar_Starter_Unit1.pdf',
+          pages: [
+            {
+              title: 'ASCENT ENGLISH | 초등 영작 & 해석 워크시트 (Unit 1)',
+              subtitle: '1. 다음 우리말을 영어로 옮길 때 알맞은 단어를 써보세요.',
+              lines: [
+                '1. 우리는 케이크를 만들기 위해 밀가루가 필요하다.  →  We need __________ to make a cake.',
+                '2. 그 정보는 학생들에게 매우 유용하다.  →  The __________ is very __________ for students.',
+                '3. 나는 공항에서 여권을 잃어버렸다.  →  I lost my __________ at the __________.',
+                '4. 그녀는 어젯밤에 재미있는 소설을 읽었다.  →  She read an interesting __________ last night.',
+                '5. 우리는 환경 보호를 위해 플라스틱을 줄여야 한다.  →  We must reduce plastic to protect the __________.',
+                '6. He practiced the violin carefully before the concert.',
+                '7. The museum is located next to the central library.'
+              ]
+            },
+            {
+              title: 'ASCENT ENGLISH | 실전 문장 배열 & 퀴즈 (Unit 1 - Step 2)',
+              subtitle: '2. 주어진 단어를 바르게 배열하고 문장의 뜻을 해석하세요.',
+              lines: [
+                '1. (delicious / prepared / soup / the / chef)  →  __________________________________________',
+                '2. (celebrate / festival / villagers / the / autumn)  →  __________________________________________',
+                '3. 그는 과학 실험을 위해 현미경을 사용했다.  →  He used a __________ for the science __________.',
+                '4. 그 다리의 불빛은 밤에 매우 아름답다.  →  The lights on the __________ are beautiful at night.',
+                '5. Remember to keep your receipt after buying groceries.'
+              ]
+            }
+          ]
+        },
+        {
+          filename: '샘플_독해퀴즈_Reading_Quiz_Unit2.pdf',
+          pages: [
+            {
+              title: 'ASCENT ENGLISH | Junior Reading & Vocabulary Quiz',
+              subtitle: 'Read the passage carefully and answer the questions below.',
+              lines: [
+                'Many migratory birds travel thousands of kilometers every autumn to find warmer weather.',
+                'During their long journey, they rely on the sun, stars, and Earth’s magnetic field for direction.',
+                'Scientists observe their behavior to understand how climate change affects wildlife habitats.',
+                'Q1. What do migratory birds rely on during their journey?',
+                'Q2. Why do scientists observe the behavior of these birds?'
+              ]
+            }
+          ]
+        }
+      ];
+
+      const { PDFDocument } = window.PDFLib;
+
+      for (const sample of samples) {
+        const pdfDoc = await PDFDocument.create();
+        for (const p of sample.pages) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1190;
+          canvas.height = 1684;
+          const ctx = canvas.getContext('2d');
+
+          // 흰 배경
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // 상단 헤더 바
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(60, 60, canvas.width - 120, 74);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 28px "Noto Sans KR", sans-serif';
+          ctx.fillText(p.title, 85, 107);
+
+          // 부제목
+          ctx.fillStyle = '#334155';
+          ctx.font = 'bold 23px "Noto Sans KR", sans-serif';
+          ctx.fillText(p.subtitle, 70, 190);
+
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(70, 212);
+          ctx.lineTo(canvas.width - 70, 212);
+          ctx.stroke();
+
+          // 문항 출력 (하단 32%는 빈 여백으로 남김)
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '22px "Noto Sans KR", sans-serif';
+          let curY = 275;
+          for (const line of p.lines) {
+            ctx.fillText(line, 75, curY);
+            curY += 105;
+          }
+
+          // 하단 풋터
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '18px sans-serif';
+          ctx.fillText('Ascent English Worksheet Sample', 70, canvas.height - 45);
+
+          const pngUrl = canvas.toDataURL('image/png');
+          const pngBytes = await fetch(pngUrl).then(r => r.arrayBuffer());
+          const pngImage = await pdfDoc.embedPng(pngBytes);
+          const page = pdfDoc.addPage([595, 842]);
+          page.drawImage(pngImage, { x: 0, y: 0, width: 595, height: 842 });
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const fileObj = new File([blob], sample.filename, { type: 'application/pdf' });
+        await loadPdfFiles([fileObj]);
+      }
+      addLog('샘플 워크시트 2권이 좌하단 목록에 추가되었습니다!', 'success');
+    }
+
+    // ==================== 일괄 어휘 분석 (병렬 워커 풀 + 하이브리드 엔진) ====================
+    async function runBatchAnalysis() {
+      if (!state.apiKey) {
+        addLog('API 키가 없습니다. 먼저 Gemini API 키를 설정해 주세요.', 'error');
+        openApiModal();
+        return;
+      }
+
+      const targets = state.files.filter(f => f.selected);
+      if (targets.length === 0) {
+        addLog('분석할 PDF 파일을 좌하단 목록에서 선택해 주세요.', 'warn');
+        return;
+      }
+
+      const grade = document.getElementById('opt-grade').value;
+      const extractMode = document.getElementById('opt-extract-mode').value;
+      const maxWords = parseInt(document.getElementById('opt-max-words').value, 10) || 8;
+      const concurrency = parseInt(document.getElementById('opt-concurrency').value, 10) || 4;
+      const defaultFontSize = parseFloat(document.getElementById('opt-font-size').value) || 7.5;
+
+      // 작업 큐 구성
+      const tasks = [];
+      const pdfDocCache = new Map();
+
+      for (const fileItem of targets) {
+        fileItem.status = 'analyzing';
+        fileItem.errorCount = 0;
+        const pdfDoc = await pdfjsLib.getDocument({ data: fileItem.arrayBuffer.slice(0) }).promise;
+        pdfDocCache.set(fileItem.id, pdfDoc);
+
+        const pageIndices = parsePageRange(fileItem.pageRange, fileItem.numPages);
+        for (const pIdx of pageIndices) {
+          tasks.push({ fileItem, pdfDoc, pageIndex: pIdx });
+        }
+      }
+
+      if (tasks.length === 0) {
+        addLog('지정된 페이지 범위에 해당하는 페이지가 없습니다.', 'warn');
+        return;
+      }
+
+      renderSourceList();
+      state.isWorking = true;
+      state.abortFlag = false;
+      toggleWorkingUI(true);
+
+      let completed = 0;
+      let consecutiveErrors = 0;
+      const total = tasks.length;
+      const startTime = performance.now();
+      updateProgress(0, total, startTime);
+
+      addLog(`일괄 어휘 분석 시작: 총 ${targets.length}권 (${total}페이지) | 동시 병렬 ${concurrency}개 | 모델: ${state.model}`, 'info');
+
+      let cursor = 0;
+
+      async function worker(workerId) {
+        while (!state.abortFlag) {
+          const myIdx = cursor++;
+          if (myIdx >= total) break;
+
+          const { fileItem, pdfDoc, pageIndex } = tasks[myIdx];
+          const pageState = fileItem.pages[pageIndex];
+
           try {
-            const j = await res.json();
-            if (j?.error?.message) errMsg = j.error.message;
-          } catch (_) {}
+            const page = await pdfDoc.getPage(pageIndex + 1);
+            const viewport1 = page.getViewport({ scale: 1.0 });
+            pageState.pdfWidth = viewport1.width;
+            pageState.pdfHeight = viewport1.height;
 
-          el.apiTestResult.className = 'text-xs text-rose-700 font-semibold leading-relaxed';
-          el.apiTestResult.textContent = `✖ 연결 실패 (HTTP ${res.status}, ${ms}ms): ${errMsg}`;
-          addLog(`API 연결 테스트 실패 [HTTP ${res.status}] (${modelName}): ${errMsg}`, 'error');
+            // 1) 빈 여백 탐지용 저해상도 캔버스 렌더링 (동시에 OCR 폴백 이미지로도 활용)
+            const ocrScale = 1.1;
+            const viewportOcr = page.getViewport({ scale: ocrScale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.floor(viewportOcr.width);
+            canvas.height = Math.floor(viewportOcr.height);
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport: viewportOcr }).promise;
+
+            const { inkRatio, candidates } = detectEmptySpaceCandidates(canvas, viewport1.width, viewport1.height);
+            pageState.candidates = candidates;
+            pageState.candidateIdx = 0;
+
+            // 2) 텍스트 레이어 추출 시도
+            const textContent = await page.getTextContent();
+            const rawText = textContent.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+
+            // 완전 백지(텍스트 0자 & 잉크 비율 0.3% 미만)만 즉시 스킵
+            if (rawText.length === 0 && inkRatio < 0.003) {
+              pageState.status = 'skipped';
+              pageState.extractModeUsed = '백지 스킵';
+              pageState.words = [];
+              pageState.origWords = [];
+              consecutiveErrors = 0;
+              addLog(`[${fileItem.name} p.${pageIndex + 1}] 완전 빈 페이지 → 자동 건너뜀`, 'info');
+            } else {
+              const prompt = buildExtractionPrompt(grade, maxWords, extractMode);
+              let parts = [];
+
+              // 텍스트가 35자 이상 추출되면 경량 텍스트 고속 모드, 그렇지 않으면 스캔 JPEG OCR 모드
+              if (rawText.length >= 35) {
+                pageState.extractModeUsed = '⚡텍스트 고속';
+                parts = [
+                  { text: `${prompt}
+
+[워크시트 페이지 텍스트]
+${rawText}` }
+                ];
+              } else {
+                pageState.extractModeUsed = '🖼스캔 OCR';
+                const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.74);
+                const base64Data = jpegDataUrl.split(',')[1];
+                parts = [
+                  { text: prompt },
+                  { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+                ];
+              }
+
+              const { text, elapsed } = await callGeminiAPI({ parts, useJsonSchema: true });
+              const parsed = JSON.parse(text || '{"items":[]}');
+              const items = Array.isArray(parsed.items) ? parsed.items.slice(0, maxWords) : [];
+
+              pageState.words = items.map(it => ({ word: (it.word || '').trim(), meaning: (it.meaning || '').trim() })).filter(it => it.word);
+              pageState.origWords = JSON.parse(JSON.stringify(pageState.words));
+              pageState.fontSize = defaultFontSize;
+              pageState.status = 'analyzed';
+              pageState.errorMsg = '';
+              pageState.box = computeCompactBox(
+                candidates[0],
+                pageState.words,
+                pageState.fontSize,
+                pageState.pdfWidth,
+                pageState.pdfHeight
+              );
+
+              consecutiveErrors = 0;
+              addLog(`[${fileItem.name} p.${pageIndex + 1}] ${pageState.extractModeUsed} (${elapsed}ms) → 단어 ${pageState.words.length}개 추출`, 'success');
+            }
+          } catch (err) {
+            pageState.status = 'error';
+            pageState.errorMsg = err.message;
+            fileItem.errorCount++;
+            consecutiveErrors++;
+            addLog(`[${fileItem.name} p.${pageIndex + 1}] API 오류: ${err.message}`, 'error');
+
+            if (consecutiveErrors >= 3) {
+              state.abortFlag = true;
+              addLog('연속 3회 API 오류가 발생하여 작업을 자동 일시정지했습니다. API 키·모델 설정을 확인해 주세요.', 'error');
+            }
+          } finally {
+            completed++;
+            fileItem.analyzedCount = fileItem.pages.filter(p => p.status === 'analyzed' || p.status === 'skipped').length;
+            updateProgress(completed, total, startTime);
+            if (completed % 3 === 0 || completed === total) {
+              renderSourceList();
+            }
+          }
+        }
+      }
+
+      const workers = Array.from({ length: Math.min(concurrency, total) }, (_, i) => worker(i + 1));
+      await Promise.all(workers);
+
+      for (const fileItem of targets) {
+        if (fileItem.errorCount > 0 && fileItem.analyzedCount === 0) {
+          fileItem.status = 'error';
+        } else {
+          fileItem.status = 'analyzed';
+        }
+      }
+
+      state.isWorking = false;
+      toggleWorkingUI(false);
+      renderSourceList();
+      addLog(`일괄 어휘 분석 종료 (${completed}/${total} 페이지 처리 완료). [검수하기] 또는 [2. 선택 일괄 PDF 변환]을 진행하세요.`, 'info');
+    }
+
+    // ==================== 단일 페이지 AI 재분석 (검수 창 내부용) ====================
+    async function reanalyzeSinglePage(fileItem, pageIndex) {
+      if (!state.apiKey) {
+        alert('먼저 상단에서 Gemini API 키를 설정해 주세요.');
+        return;
+      }
+      const grade = document.getElementById('opt-grade').value;
+      const extractMode = document.getElementById('opt-extract-mode').value;
+      const maxWords = parseInt(document.getElementById('opt-max-words').value, 10) || 8;
+      const pageState = fileItem.pages[pageIndex];
+
+      addLog(`[${fileItem.name} p.${pageIndex + 1}] 개별 페이지 AI 재분석 요청 중...`, 'info');
+      try {
+        const pdfDoc = await pdfjsLib.getDocument({ data: fileItem.arrayBuffer.slice(0) }).promise;
+        const page = await pdfDoc.getPage(pageIndex + 1);
+        const viewport1 = page.getViewport({ scale: 1.0 });
+        pageState.pdfWidth = viewport1.width;
+        pageState.pdfHeight = viewport1.height;
+
+        const viewportOcr = page.getViewport({ scale: 1.2 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewportOcr.width);
+        canvas.height = Math.floor(viewportOcr.height);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewportOcr }).promise;
+
+        const { candidates } = detectEmptySpaceCandidates(canvas, viewport1.width, viewport1.height);
+        pageState.candidates = candidates;
+        pageState.candidateIdx = 0;
+
+        const textContent = await page.getTextContent();
+        const rawText = textContent.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+        const prompt = buildExtractionPrompt(grade, maxWords, extractMode);
+
+        let parts = [];
+        if (rawText.length >= 35) {
+          pageState.extractModeUsed = '⚡텍스트 고속';
+          parts = [{ text: `${prompt}
+
+[워크시트 페이지 텍스트]
+${rawText}` }];
+        } else {
+          pageState.extractModeUsed = '🖼스캔 OCR';
+          const base64Data = canvas.toDataURL('image/jpeg', 0.78).split(',')[1];
+          parts = [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: base64Data } }];
+        }
+
+        const { text, elapsed } = await callGeminiAPI({ parts, useJsonSchema: true });
+        const parsed = JSON.parse(text || '{"items":[]}');
+        const items = Array.isArray(parsed.items) ? parsed.items.slice(0, maxWords) : [];
+
+        pageState.words = items.map(it => ({ word: (it.word || '').trim(), meaning: (it.meaning || '').trim() })).filter(it => it.word);
+        pageState.origWords = JSON.parse(JSON.stringify(pageState.words));
+        pageState.status = 'analyzed';
+        pageState.errorMsg = '';
+        pageState.skipMemo = false;
+        pageState.box = computeCompactBox(candidates[0], pageState.words, pageState.fontSize, pageState.pdfWidth, pageState.pdfHeight);
+
+        addLog(`[${fileItem.name} p.${pageIndex + 1}] 재분석 완료 (${elapsed}ms) → ${pageState.words.length}개 단어`, 'success');
+        renderSourceList();
+        await renderReviewPage();
+      } catch (err) {
+        pageState.status = 'error';
+        pageState.errorMsg = err.message;
+        addLog(`[${fileItem.name} p.${pageIndex + 1}] 재분석 실패: ${err.message}`, 'error');
+        alert(`재분석 오류: ${err.message}`);
+      }
+    }
+
+    // ==================== 고해상도 한글 단어 박스 PNG 렌더링 (PDF 합성용) ====================
+    function renderVocabBoxToPng(words, boxW, boxH, fontSize, boxStyle) {
+      const dpiScale = 3.5; // 인쇄 시 선명한 한글 품질 확보
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(10, Math.round(boxW * dpiScale));
+      canvas.height = Math.max(10, Math.round(boxH * dpiScale));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpiScale, dpiScale);
+
+      if (boxStyle === 'card') {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.roundRect(0.5, 0.5, boxW - 1, boxH - 1, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.fillRect(0, 0, boxW, boxH);
+      }
+
+      const padX = 7;
+      const padY = 5;
+      const headerFont = Math.max(5.5, fontSize - 0.3);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `700 ${headerFont}px "Noto Sans KR", sans-serif`;
+      ctx.textBaseline = 'top';
+      ctx.fillText('Word Hint', padX, padY);
+
+      const contentTop = padY + headerFont + 3.5;
+      const contentH = Math.max(10, boxH - contentTop - padY);
+      const cols = words.length <= 3 ? 1 : 2;
+      const rows = Math.ceil(words.length / cols);
+      const rowH = contentH / Math.max(rows, 1);
+      const colW = (boxW - padX * 2) / cols;
+
+      ctx.font = `500 ${fontSize}px "Noto Sans KR", sans-serif`;
+
+      words.forEach((item, idx) => {
+        const col = Math.floor(idx / rows);
+        const row = idx % rows;
+        const x = padX + col * colW;
+        const y = contentTop + row * rowH;
+
+        ctx.fillStyle = '#0f172a';
+        const label = `• ${item.word} : ${item.meaning}`;
+        ctx.fillText(label, x, y, colW - 4);
+      });
+
+      return canvas.toDataURL('image/png');
+    }
+
+    // ==================== 일괄 PDF 변환 실행 (원본 규격 100% 유지) ====================
+    async function runBatchConversion() {
+      const targets = state.files.filter(f => f.selected);
+      if (targets.length === 0) {
+        addLog('변환할 PDF 파일을 선택해 주세요.', 'warn');
+        return;
+      }
+
+      const boxStyle = document.querySelector('input[name="box-style"]:checked')?.value || 'card';
+      const gradeTag = document.getElementById('opt-grade').value.replace(/\s+/g, '');
+      const { PDFDocument } = window.PDFLib;
+
+      state.isWorking = true;
+      state.abortFlag = false;
+      toggleWorkingUI(true);
+
+      const startTime = performance.now();
+      let doneFiles = 0;
+
+      for (const fileItem of targets) {
+        if (state.abortFlag) break;
+        fileItem.status = 'converting';
+        renderSourceList();
+
+        try {
+          const pdfDoc = await PDFDocument.load(fileItem.arrayBuffer.slice(0));
+          const pdfPages = pdfDoc.getPages();
+          let insertedWordsTotal = 0;
+          let modifiedPagesCount = 0;
+
+          for (let i = 0; i < pdfPages.length; i++) {
+            const pState = fileItem.pages[i];
+            if (!pState || pState.skipMemo || !pState.words || pState.words.length === 0) {
+              continue;
+            }
+
+            const pdfPage = pdfPages[i];
+            const { width, height } = pdfPage.getSize();
+            const box = pState.box || computeCompactBox(
+              { x: width * 0.52, y: height * 0.84, w: width * 0.43, h: height * 0.11 },
+              pState.words,
+              pState.fontSize,
+              width,
+              height
+            );
+
+            const pngDataUrl = renderVocabBoxToPng(pState.words, box.w, box.h, pState.fontSize, boxStyle);
+            const pngBytes = await fetch(pngDataUrl).then(r => r.arrayBuffer());
+            const pngImage = await pdfDoc.embedPng(pngBytes);
+
+            // pdf-lib 좌표계는 좌하단 원점(y=0이 맨 아래)이므로 상단 기준 y를 변환
+            const pdfLibY = height - box.y - box.h;
+            pdfPage.drawImage(pngImage, {
+              x: box.x,
+              y: Math.max(4, pdfLibY),
+              width: box.w,
+              height: box.h
+            });
+
+            insertedWordsTotal += pState.words.length;
+            modifiedPagesCount++;
+          }
+
+          const outBytes = await pdfDoc.save();
+          const outBlob = new Blob([outBytes], { type: 'application/pdf' });
+          const outUrl = URL.createObjectURL(outBlob);
+          const baseName = fileItem.name.replace(/\.pdf$/i, '');
+          const outFileName = `${baseName}_${gradeTag}_단어메모.pdf`;
+
+          // 기존 동일 sourceId 결과 교체
+          state.outputs = state.outputs.filter(o => o.sourceId !== fileItem.id);
+          state.outputs.push({
+            id: 'out_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            sourceId: fileItem.id,
+            fileName: outFileName,
+            blob: outBlob,
+            url: outUrl,
+            pageCount: pdfPages.length,
+            modifiedPagesCount,
+            wordCount: insertedWordsTotal
+          });
+
+          fileItem.status = 'done';
+          doneFiles++;
+          updateProgress(doneFiles, targets.length, startTime);
+          addLog(`변환 완료: ${outFileName} (${modifiedPagesCount}페이지에 총 ${insertedWordsTotal}개 단어 삽입)`, 'success');
+        } catch (err) {
+          fileItem.status = 'error';
+          addLog(`PDF 변환 오류 (${fileItem.name}): ${err.message}`, 'error');
+        }
+
+        renderSourceList();
+        renderOutputList();
+      }
+
+      state.isWorking = false;
+      toggleWorkingUI(false);
+    }
+
+    // ==================== UI 렌더링 함수 ====================
+    function renderSourceList() {
+      const container = document.getElementById('source-list-container');
+      document.getElementById('source-count-badge').textContent = `${state.files.length}권`;
+      document.getElementById('dir-file-count').textContent = `${state.files.length}개 파일`;
+
+      if (state.files.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-12">
+            <div class="text-3xl mb-2">📂</div>
+            <p class="text-sm font-semibold text-slate-600">여기로 PDF 파일 또는 폴더를 끌어다 놓으세요</p>
+            <p class="text-xs mt-1">또는 상단의 <strong>[폴더 선택]</strong> / <strong>[샘플 워크시트 PDF 생성]</strong> 버튼을 눌러 시작하세요.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.files.map(f => {
+        const totalWords = f.pages.reduce((acc, p) => acc + (p.skipMemo ? 0 : p.words.length), 0);
+        const statusBadges = {
+          ready: '<span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-semibold">대기 중</span>',
+          analyzing: '<span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded font-bold animate-pulse">분석 중...</span>',
+          analyzed: `<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-bold">분석완료 (${totalWords}단어)</span>`,
+          converting: '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded font-bold animate-pulse">변환 중...</span>',
+          done: `<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-bold">✔ 변환완료</span>`,
+          error: `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded font-bold">✖ 오류 (${f.errorCount}p)</span>`
+        };
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-white hover:border-indigo-300 transition flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <input type="checkbox" data-id="${f.id}" class="file-select-chk w-4 h-4 rounded text-indigo-600 cursor-pointer shrink-0" ${f.selected ? 'checked' : ''} />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-800 truncate" title="${f.name}">${f.name}</span>
+                  <span class="text-[11px] text-slate-400 shrink-0">(${f.numPages}p)</span>
+                </div>
+                <div class="flex items-center gap-2 mt-1 text-[11px]">
+                  ${statusBadges[f.status] || ''}
+                  <div class="flex items-center gap-1 text-slate-500">
+                    <span>범위:</span>
+                    <input type="text" data-id="${f.id}" value="${f.pageRange}" placeholder="전체" class="file-range-input w-20 border border-slate-200 rounded px-1.5 py-0.5 text-[11px] text-slate-700 focus:outline-none focus:border-indigo-400" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-id="${f.id}" class="btn-open-review bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+                🔍 검수하기
+              </button>
+              <button type="button" data-id="${f.id}" class="btn-remove-file text-slate-400 hover:text-rose-600 px-2 py-1 text-sm font-bold" title="목록에서 제거">
+                &times;
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 이벤트 바인딩
+      container.querySelectorAll('.file-select-chk').forEach(chk => {
+        chk.addEventListener('change', e => {
+          const item = state.files.find(x => x.id === e.target.dataset.id);
+          if (item) item.selected = e.target.checked;
+        });
+      });
+
+      container.querySelectorAll('.file-range-input').forEach(inp => {
+        inp.addEventListener('change', e => {
+          const item = state.files.find(x => x.id === e.target.dataset.id);
+          if (item) item.pageRange = e.target.value.trim();
+        });
+      });
+
+      container.querySelectorAll('.btn-open-review').forEach(btn => {
+        btn.addEventListener('click', e => openReviewModal(e.currentTarget.dataset.id));
+      });
+
+      container.querySelectorAll('.btn-remove-file').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const id = e.currentTarget.dataset.id;
+          state.files = state.files.filter(x => x.id !== id);
+          renderSourceList();
+        });
+      });
+    }
+
+    function renderOutputList() {
+      const container = document.getElementById('output-list-container');
+      const zipBtn = document.getElementById('btn-download-zip');
+      document.getElementById('output-count-badge').textContent = `${state.outputs.length}권`;
+      zipBtn.disabled = state.outputs.length === 0;
+
+      if (state.outputs.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-12">
+            <div class="text-3xl mb-2">✨</div>
+            <p class="text-sm font-semibold text-slate-600">변환된 워크시트 PDF가 이곳에 표시됩니다</p>
+            <p class="text-xs mt-1">좌측에서 <strong>[1. 어휘 분석] → [검수하기] → [2. PDF 변환]</strong> 순서로 진행하세요.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.outputs.map(out => `
+        <div class="border border-emerald-200 bg-emerald-50/30 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-slate-800 truncate" title="${out.fileName}">${out.fileName}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">
+              총 ${out.pageCount}페이지 중 <strong class="text-emerald-700">${out.modifiedPagesCount}페이지</strong> 메모 삽입 (총 ${out.wordCount}단어)
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-id="${out.id}" class="btn-preview-out bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+              👁 미리보기
+            </button>
+            <a href="${out.url}" download="${out.fileName}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs">
+              ⬇ 다운로드
+            </a>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.btn-preview-out').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const out = state.outputs.find(x => x.id === e.currentTarget.dataset.id);
+          if (!out) return;
+          document.getElementById('preview-title').textContent = out.fileName;
+          document.getElementById('preview-iframe').src = out.url;
+          const modal = document.getElementById('preview-modal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+      });
+    }
+
+    function updateProgress(done, total, startTime) {
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-text').textContent = `진행률: ${done} / ${total} (${pct}%)`;
+      const sec = Math.max(0.1, (performance.now() - startTime) / 1000);
+      const speed = (done / sec).toFixed(1);
+      document.getElementById('speed-badge').textContent = `${speed} p/s`;
+    }
+
+    function toggleWorkingUI(working) {
+      document.getElementById('btn-stop-work').classList.toggle('hidden', !working);
+      document.getElementById('btn-analyze-batch').disabled = working;
+      document.getElementById('btn-convert-batch').disabled = working;
+    }
+
+    // ==================== 사전 검수 워크스페이스 로직 ====================
+    async function openReviewModal(fileId) {
+      const fileItem = state.files.find(f => f.id === fileId);
+      if (!fileItem) return;
+
+      state.review.fileId = fileId;
+      state.review.pageIndex = 0;
+
+      document.getElementById('review-file-title').textContent = `${fileItem.name} (총 ${fileItem.numPages}페이지)`;
+      const modal = document.getElementById('review-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      renderReviewPageTabs(fileItem);
+      await renderReviewPage();
+    }
+
+    function renderReviewPageTabs(fileItem) {
+      const tabsEl = document.getElementById('review-page-tabs');
+      tabsEl.innerHTML = fileItem.pages.map((p, idx) => {
+        const isActive = idx === state.review.pageIndex;
+        let dotColor = 'bg-slate-300';
+        if (p.status === 'analyzed') dotColor = p.words.length > 0 ? 'bg-emerald-500' : 'bg-blue-400';
+        else if (p.status === 'skipped') dotColor = 'bg-slate-400';
+        else if (p.status === 'error') dotColor = 'bg-rose-500';
+
+        return `
+          <button type="button" data-pidx="${idx}" class="rev-tab-btn px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 flex items-center gap-1.5 border ${isActive ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+            <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+            <span>${idx + 1}p (${p.words.length})</span>
+          </button>
+        `;
+      }).join('');
+
+      tabsEl.querySelectorAll('.rev-tab-btn').forEach(btn => {
+        btn.addEventListener('click', async e => {
+          state.review.pageIndex = parseInt(e.currentTarget.dataset.pidx, 10);
+          renderReviewPageTabs(fileItem);
+          await renderReviewPage();
+        });
+      });
+    }
+
+    async function renderReviewPage() {
+      const fileItem = state.files.find(f => f.id === state.review.fileId);
+      if (!fileItem) return;
+      const pIdx = state.review.pageIndex;
+      const pageState = fileItem.pages[pIdx];
+
+      // 상단 상태 & 글자 크기 UI 동기화
+      document.getElementById('review-page-status-badge').textContent = `${pIdx + 1} / ${fileItem.numPages} 페이지`;
+      document.getElementById('review-mode-tag').textContent = pageState.extractModeUsed ? `(${pageState.extractModeUsed})` : '';
+      document.getElementById('chk-skip-page').checked = !!pageState.skipMemo;
+      document.getElementById('review-font-slider').value = pageState.fontSize;
+      document.getElementById('review-font-label').textContent = `${pageState.fontSize.toFixed(1)}pt`;
+
+      // 우측 단어 리스트 렌더링
+      renderReviewWordList(pageState);
+
+      // 좌측 PDF 캔버스 렌더링
+      const pdfDoc = await pdfjsLib.getDocument({ data: fileItem.arrayBuffer.slice(0) }).promise;
+      const page = await pdfDoc.getPage(pIdx + 1);
+      const viewport1 = page.getViewport({ scale: 1.0 });
+      pageState.pdfWidth = viewport1.width;
+      pageState.pdfHeight = viewport1.height;
+
+      const displayScale = Math.min(1.25, 680 / viewport1.width);
+      state.review.canvasScale = displayScale;
+      const viewport = page.getViewport({ scale: displayScale });
+
+      const canvas = document.getElementById('review-canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      // 아직 후보 여백이 없으면 즉석 탐지
+      if (!pageState.candidates || pageState.candidates.length === 0) {
+        const { candidates } = detectEmptySpaceCandidates(canvas, viewport1.width, viewport1.height);
+        pageState.candidates = candidates;
+        pageState.candidateIdx = 0;
+      }
+      if (!pageState.box) {
+        pageState.box = computeCompactBox(
+          pageState.candidates[pageState.candidateIdx || 0],
+          pageState.words,
+          pageState.fontSize,
+          pageState.pdfWidth,
+          pageState.pdfHeight
+        );
+      }
+
+      updateReviewBoxOverlay();
+    }
+
+    function updateReviewBoxOverlay() {
+      const fileItem = state.files.find(f => f.id === state.review.fileId);
+      if (!fileItem) return;
+      const pageState = fileItem.pages[state.review.pageIndex];
+      const overlay = document.getElementById('review-box-overlay');
+
+      if (pageState.skipMemo || !pageState.words || pageState.words.length === 0 || !pageState.box) {
+        overlay.classList.add('hidden');
+        return;
+      }
+
+      const s = state.review.canvasScale;
+      overlay.classList.remove('hidden');
+      overlay.style.left = `${pageState.box.x * s}px`;
+      overlay.style.top = `${pageState.box.y * s}px`;
+      overlay.style.width = `${pageState.box.w * s}px`;
+      overlay.style.height = `${pageState.box.h * s}px`;
+    }
+
+    function renderReviewWordList(pageState) {
+      const listEl = document.getElementById('review-word-list');
+      if (pageState.status === 'error') {
+        listEl.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-800 space-y-1">
+            <div class="font-bold">✖ 이 페이지 분석 중 오류가 발생했습니다.</div>
+            <div class="font-mono text-[11px]">${pageState.errorMsg}</div>
+            <div class="text-[11px] text-rose-600 pt-1">상단의 <strong>[↻ 이 페이지 AI 다시 분석]</strong>을 누르거나 아래에 직접 단어를 추가할 수 있습니다.</div>
+          </div>`;
+        return;
+      }
+
+      if (!pageState.words || pageState.words.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center text-slate-400 py-8 text-xs">
+            <p class="font-semibold text-slate-600">등록된 영단어가 없습니다.</p>
+            <p class="mt-1">위 입력창에서 새 영단어를 추가하거나 AI 다시 분석을 눌러보세요.</p>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = pageState.words.map((w, idx) => `
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs">
+          <div class="flex flex-col gap-0.5 shrink-0">
+            <button type="button" data-idx="${idx}" class="btn-word-up text-[10px] leading-none text-slate-400 hover:text-indigo-600 ${idx === 0 ? 'invisible' : ''}">▲</button>
+            <button type="button" data-idx="${idx}" class="btn-word-down text-[10px] leading-none text-slate-400 hover:text-indigo-600 ${idx === pageState.words.length - 1 ? 'invisible' : ''}">▼</button>
+          </div>
+          <input type="text" data-idx="${idx}" value="${w.word.replace(/"/g, '&quot;')}" class="inp-edit-en w-[38%] border border-slate-300 rounded px-2 py-1 font-bold text-slate-800 bg-white focus:outline-none focus:border-indigo-500" />
+          <input type="text" data-idx="${idx}" value="${w.meaning.replace(/"/g, '&quot;')}" class="inp-edit-ko flex-1 border border-slate-300 rounded px-2 py-1 text-slate-700 bg-white focus:outline-none focus:border-indigo-500" />
+          <button type="button" data-idx="${idx}" class="btn-del-word text-slate-400 hover:text-rose-600 font-bold px-1.5 text-sm" title="삭제">&times;</button>
+        </div>
+      `).join('');
+
+      const syncAfterWordChange = () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        if (document.getElementById('chk-auto-fit-on-edit').checked && pState.candidates.length > 0) {
+          pState.box = computeCompactBox(
+            pState.candidates[pState.candidateIdx || 0],
+            pState.words,
+            pState.fontSize,
+            pState.pdfWidth,
+            pState.pdfHeight
+          );
+        }
+        renderReviewPageTabs(fileItem);
+        updateReviewBoxOverlay();
+        renderSourceList();
+      };
+
+      listEl.querySelectorAll('.inp-edit-en').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const i = parseInt(e.target.dataset.idx, 10);
+          pageState.words[i].word = e.target.value;
+          syncAfterWordChange();
+        });
+      });
+
+      listEl.querySelectorAll('.inp-edit-ko').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const i = parseInt(e.target.dataset.idx, 10);
+          pageState.words[i].meaning = e.target.value;
+          syncAfterWordChange();
+        });
+      });
+
+      listEl.querySelectorAll('.btn-del-word').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const i = parseInt(e.currentTarget.dataset.idx, 10);
+          pageState.words.splice(i, 1);
+          renderReviewWordList(pageState);
+          syncAfterWordChange();
+        });
+      });
+
+      listEl.querySelectorAll('.btn-word-up').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const i = parseInt(e.currentTarget.dataset.idx, 10);
+          if (i > 0) {
+            [pageState.words[i - 1], pageState.words[i]] = [pageState.words[i], pageState.words[i - 1]];
+            renderReviewWordList(pageState);
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.btn-word-down').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const i = parseInt(e.currentTarget.dataset.idx, 10);
+          if (i < pageState.words.length - 1) {
+            [pageState.words[i + 1], pageState.words[i]] = [pageState.words[i], pageState.words[i + 1]];
+            renderReviewWordList(pageState);
+          }
+        });
+      });
+    }
+
+    // ==================== 이벤트 리스너 등록 ====================
+    function initApp() {
+      updateApiBadge();
+
+      // API 모달 열기/닫기/저장/테스트
+      const apiModal = document.getElementById('api-modal');
+      const openApiModal = () => {
+        document.getElementById('input-api-key').value = state.apiKey;
+        const knownModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+        const sel = document.getElementById('select-api-model');
+        const customInp = document.getElementById('input-custom-model');
+        if (knownModels.includes(state.model)) {
+          sel.value = state.model;
+          customInp.classList.add('hidden');
+        } else {
+          sel.value = 'custom';
+          customInp.value = state.model;
+          customInp.classList.remove('hidden');
+        }
+        apiModal.classList.remove('hidden');
+        apiModal.classList.add('flex');
+      };
+      window.openApiModal = openApiModal;
+
+      document.getElementById('btn-open-api-modal').addEventListener('click', openApiModal);
+      document.getElementById('btn-banner-setup').addEventListener('click', openApiModal);
+      document.getElementById('btn-close-api-modal').addEventListener('click', () => apiModal.classList.add('hidden'));
+      document.getElementById('btn-cancel-api').addEventListener('click', () => apiModal.classList.add('hidden'));
+
+      document.getElementById('select-api-model').addEventListener('change', e => {
+        const customInp = document.getElementById('input-custom-model');
+        if (e.target.value === 'custom') {
+          customInp.classList.remove('hidden');
+          customInp.focus();
+        } else {
+          customInp.classList.add('hidden');
+        }
+      });
+
+      const getSelectedModelFromModal = () => {
+        const sel = document.getElementById('select-api-model').value;
+        if (sel === 'custom') {
+          return document.getElementById('input-custom-model').value.trim() || 'gemini-3.5-flash-lite';
+        }
+        return sel;
+      };
+
+      document.getElementById('btn-save-api').addEventListener('click', () => {
+        state.apiKey = document.getElementById('input-api-key').value.trim();
+        state.model = getSelectedModelFromModal();
+        localStorage.setItem(STORAGE_KEY_API, state.apiKey);
+        localStorage.setItem(STORAGE_KEY_MODEL, state.model);
+        updateApiBadge();
+        apiModal.classList.add('hidden');
+        addLog(`API 설정 저장됨 (모델: ${state.model})`, 'success');
+      });
+
+      document.getElementById('btn-test-api').addEventListener('click', async () => {
+        const tempKey = document.getElementById('input-api-key').value.trim();
+        const tempModel = getSelectedModelFromModal();
+        const resEl = document.getElementById('api-test-result');
+
+        if (!tempKey) {
+          resEl.className = 'text-[11px] text-rose-600 font-bold';
+          resEl.textContent = '✖ API 키를 먼저 입력해 주세요.';
           return;
         }
 
-        el.apiTestResult.className = 'text-xs text-emerald-700 font-bold leading-relaxed';
-        el.apiTestResult.textContent = `✔ 연결 성공! (HTTP 200 · ${modelName} · 응답시간 ${ms}ms) — 바로 분석을 시작할 수 있습니다.`;
-        addLog(`API 연결 테스트 성공 [HTTP 200] (${modelName}, ${ms}ms)`, 'success');
-        hideApiErrorBanner();
-      } catch (err) {
-        el.apiTestResult.className = 'text-xs text-rose-700 font-semibold leading-relaxed';
-        el.apiTestResult.textContent = `✖ 네트워크 오류: ${err.message}`;
-        addLog(`API 연결 테스트 네트워크 오류: ${err.message}`, 'error');
-      } finally {
-        el.testApiBtn.disabled = false;
-      }
-    }
-// ... existing code ... -->
-        const modeLabel =
-          settings.extractMode === 'ko_en_both'
-            ? '한→영 영작+해석·퀴즈 통합'
-            : settings.extractMode === 'en_only'
-              ? '영어 해석·독해·퀴즈 전용'
-              : '한→영 영작 전용';
-        updateUiTick(`병렬 워커 ${settings.concurrency}개로 어휘 분석 시작...`);
-// ... existing code ... -->
-    function initApp() {
-      try {
-        const savedKey = localStorage.getItem(STORAGE_KEY_API);
-        if (savedKey) el.apiKeyInput.value = savedKey;
-        const savedModel = localStorage.getItem(STORAGE_KEY_MODEL);
-        if (savedModel && ALLOWED_MODELS.includes(savedModel)) {
-          el.modelSelect.value = savedModel;
-        } else {
-          el.modelSelect.value = DEFAULT_MODEL;
+        state.apiKey = tempKey;
+        state.model = tempModel;
+        resEl.className = 'text-[11px] text-indigo-600 font-semibold';
+        resEl.textContent = `⏳ ${tempModel} 모델에 연결 테스트 중...`;
+
+        try {
+          const { status, elapsed } = await callGeminiAPI({
+            parts: [{ text: 'Reply with OK' }],
+            useJsonSchema: false
+          });
+          localStorage.setItem(STORAGE_KEY_API, tempKey);
+          localStorage.setItem(STORAGE_KEY_MODEL, tempModel);
+          updateApiBadge();
+          resEl.className = 'text-[11px] text-emerald-700 font-bold';
+          resEl.textContent = `✔ 연결 성공 (HTTP ${status}, ${elapsed}ms) — 모델: ${tempModel}`;
+          addLog(`API 연결 테스트 성공 (HTTP ${status}, ${elapsed}ms, 모델: ${tempModel})`, 'success');
+        } catch (err) {
+          resEl.className = 'text-[11px] text-rose-600 font-bold';
+          resEl.textContent = `✖ 연결 실패 (${err.elapsed ? err.elapsed + 'ms, ' : ''}${err.message})`;
+          addLog(`API 연결 테스트 실패: ${err.message}`, 'error');
         }
-        const savedCustomModel = localStorage.getItem(STORAGE_KEY_CUSTOM_MODEL);
-        if (savedCustomModel) el.customModelInput.value = savedCustomModel;
-      } catch (_) {}
-      syncHeaderBadges();
-
-      // Error Banner Controls
-      el.bannerOpenApiBtn.addEventListener('click', () => el.apiModal.classList.remove('hidden'));
-      el.bannerDismissBtn.addEventListener('click', hideApiErrorBanner);
-
-      // API Key, Model & Test Modal
-      el.openApiModalBtn.addEventListener('click', () => el.apiModal.classList.remove('hidden'));
-      el.closeApiModalBtn.addEventListener('click', () => el.apiModal.classList.add('hidden'));
-      el.testApiBtn.addEventListener('click', runApiConnectionTest);
-
-      el.saveApiKeyBtn.addEventListener('click', () => {
-        const k = el.apiKeyInput.value.trim();
-        const m = el.modelSelect.value;
-        const customM = el.customModelInput.value.trim();
-        try {
-          if (k) localStorage.setItem(STORAGE_KEY_API, k);
-          else localStorage.removeItem(STORAGE_KEY_API);
-          localStorage.setItem(STORAGE_KEY_MODEL, ALLOWED_MODELS.includes(m) ? m : DEFAULT_MODEL);
-          if (customM) localStorage.setItem(STORAGE_KEY_CUSTOM_MODEL, customM);
-          else localStorage.removeItem(STORAGE_KEY_CUSTOM_MODEL);
-        } catch (_) {}
-        syncHeaderBadges();
-        el.apiModal.classList.add('hidden');
-        showToast(`설정 저장 완료 (모델: ${getActiveModelName()})`, 'success');
       });
 
-      el.clearApiKeyBtn.addEventListener('click', () => {
-        el.apiKeyInput.value = '';
-        el.customModelInput.value = '';
-        el.modelSelect.value = DEFAULT_MODEL;
-        try {
-          localStorage.removeItem(STORAGE_KEY_API);
-          localStorage.removeItem(STORAGE_KEY_CUSTOM_MODEL);
-          localStorage.setItem(STORAGE_KEY_MODEL, DEFAULT_MODEL);
-        } catch (_) {}
-        syncHeaderBadges();
-        el.apiTestResult.className = 'text-xs text-slate-500';
-        el.apiTestResult.textContent = 'API 키가 초기화되었습니다.';
-        showToast('저장된 API 키를 초기화했습니다.', 'info');
+      // 파일/폴더 선택 & 드래그 앤 드롭
+      document.getElementById('btn-pick-folder').addEventListener('click', () => document.getElementById('folder-input').click());
+      document.getElementById('btn-pick-files').addEventListener('click', () => document.getElementById('files-input').click());
+      document.getElementById('folder-input').addEventListener('change', e => loadPdfFiles(e.target.files));
+      document.getElementById('files-input').addEventListener('change', e => loadPdfFiles(e.target.files));
+
+      const dropZone = document.getElementById('drop-zone');
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-500', 'bg-indigo-50/30');
       });
-// ... existing code ... -->
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/30');
+      });
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/30');
+        if (e.dataTransfer?.files?.length) {
+          loadPdfFiles(e.dataTransfer.files);
+        }
+      });
+
+      // 샘플 생성 & 전체 선택/비우기
+      document.getElementById('btn-sample-pdf').addEventListener('click', generateSampleWorkbooks);
+      document.getElementById('chk-select-all').addEventListener('change', e => {
+        state.files.forEach(f => (f.selected = e.target.checked));
+        renderSourceList();
+      });
+      document.getElementById('btn-clear-list').addEventListener('click', () => {
+        state.files = [];
+        document.getElementById('dir-display-input').value = '';
+        renderSourceList();
+      });
+
+      // 전역 글자 크기 - / + 버튼
+      document.getElementById('btn-font-dec').addEventListener('click', () => {
+        const sel = document.getElementById('opt-font-size');
+        if (sel.selectedIndex > 0) sel.selectedIndex -= 1;
+      });
+      document.getElementById('btn-font-inc').addEventListener('click', () => {
+        const sel = document.getElementById('opt-font-size');
+        if (sel.selectedIndex < sel.options.length - 1) sel.selectedIndex += 1;
+      });
+
+      // 일괄 분석 / 일괄 변환 / 중지
+      document.getElementById('btn-analyze-batch').addEventListener('click', runBatchAnalysis);
+      document.getElementById('btn-convert-batch').addEventListener('click', runBatchConversion);
+      document.getElementById('btn-stop-work').addEventListener('click', () => {
+        state.abortFlag = true;
+        addLog('사용자가 작업 중지를 요청했습니다.', 'warn');
+      });
+
+      // ZIP 일괄 다운로드
+      document.getElementById('btn-download-zip').addEventListener('click', async () => {
+        if (state.outputs.length === 0) return;
+        const zip = new JSZip();
+        for (const out of state.outputs) {
+          zip.file(out.fileName, out.blob);
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(zipBlob);
+        a.download = `워크시트_단어메모_일괄_${new Date().toISOString().slice(0, 10)}.zip`;
+        a.click();
+        addLog(`ZIP 일괄 다운로드 완료 (${state.outputs.length}권)`, 'success');
+      });
+
+      // 로그 지우기 & 미리보기 닫기
+      document.getElementById('btn-clear-log').addEventListener('click', () => {
+        document.getElementById('log-console').innerHTML = '';
+      });
+      document.getElementById('btn-close-preview').addEventListener('click', () => {
+        const m = document.getElementById('preview-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      // ==================== 검수 모달 이벤트 ====================
+      document.getElementById('btn-review-save-close').addEventListener('click', () => {
+        const m = document.getElementById('review-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        renderSourceList();
+      });
+
+      // 새 단어 추가
+      const handleAddNewWord = () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        const enInp = document.getElementById('new-word-en');
+        const koInp = document.getElementById('new-word-ko');
+        const word = enInp.value.trim();
+        const meaning = koInp.value.trim();
+        if (!word) {
+          enInp.focus();
+          return;
+        }
+        pState.words.push({ word, meaning: meaning || '(뜻 입력)' });
+        pState.skipMemo = false;
+        document.getElementById('chk-skip-page').checked = false;
+        if (pState.status === 'pending' || pState.status === 'skipped') {
+          pState.status = 'analyzed';
+        }
+        enInp.value = '';
+        koInp.value = '';
+        enInp.focus();
+
+        if (document.getElementById('chk-auto-fit-on-edit').checked && pState.candidates.length > 0) {
+          pState.box = computeCompactBox(
+            pState.candidates[pState.candidateIdx || 0],
+            pState.words,
+            pState.fontSize,
+            pState.pdfWidth,
+            pState.pdfHeight
+          );
+        }
+        renderReviewWordList(pState);
+        renderReviewPageTabs(fileItem);
+        updateReviewBoxOverlay();
+        renderSourceList();
+      };
+
+      document.getElementById('btn-add-word').addEventListener('click', handleAddNewWord);
+      document.getElementById('new-word-ko').addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleAddNewWord();
+      });
+
+      // 글자 크기 조절 (검수 모달)
+      const updateReviewFontSize = newSize => {
+        const clamped = Math.max(5.0, Math.min(12.0, Math.round(newSize * 2) / 2));
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        pState.fontSize = clamped;
+        document.getElementById('review-font-slider').value = clamped;
+        document.getElementById('review-font-label').textContent = `${clamped.toFixed(1)}pt`;
+
+        if (document.getElementById('chk-auto-fit-on-edit').checked && pState.candidates.length > 0) {
+          pState.box = computeCompactBox(
+            pState.candidates[pState.candidateIdx || 0],
+            pState.words,
+            pState.fontSize,
+            pState.pdfWidth,
+            pState.pdfHeight
+          );
+        }
+        updateReviewBoxOverlay();
+      };
+
+      document.getElementById('review-font-slider').addEventListener('input', e => updateReviewFontSize(parseFloat(e.target.value)));
+      document.getElementById('btn-rev-font-dec').addEventListener('click', () => updateReviewFontSize(parseFloat(document.getElementById('review-font-slider').value) - 0.5));
+      document.getElementById('btn-rev-font-inc').addEventListener('click', () => updateReviewFontSize(parseFloat(document.getElementById('review-font-slider').value) + 0.5));
+      document.querySelectorAll('.qfont-btn').forEach(btn => {
+        btn.addEventListener('click', e => updateReviewFontSize(parseFloat(e.currentTarget.dataset.qfont)));
+      });
+
+      document.getElementById('btn-apply-font-all').addEventListener('click', () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const sz = parseFloat(document.getElementById('review-font-slider').value);
+        fileItem.pages.forEach(p => {
+          p.fontSize = sz;
+          if (p.candidates && p.candidates.length > 0) {
+            p.box = computeCompactBox(p.candidates[p.candidateIdx || 0], p.words, sz, p.pdfWidth, p.pdfHeight);
+          }
+        });
+        addLog(`[${fileItem.name}] 전체 페이지 글자 크기를 ${sz.toFixed(1)}pt로 일괄 적용했습니다.`, 'info');
+      });
+
+      // 여백 재탐지 / 다음 후보 / 크기 딱 맞춤 / 페이지 제외 / 복원 / 재분석
+      document.getElementById('btn-redetect-space').addEventListener('click', () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        const canvas = document.getElementById('review-canvas');
+        const { candidates } = detectEmptySpaceCandidates(canvas, pState.pdfWidth, pState.pdfHeight);
+        pState.candidates = candidates;
+        pState.candidateIdx = 0;
+        pState.box = computeCompactBox(candidates[0], pState.words, pState.fontSize, pState.pdfWidth, pState.pdfHeight);
+        updateReviewBoxOverlay();
+      });
+
+      document.getElementById('btn-next-candidate').addEventListener('click', () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        if (!pState.candidates || pState.candidates.length === 0) return;
+        pState.candidateIdx = ((pState.candidateIdx || 0) + 1) % pState.candidates.length;
+        pState.box = computeCompactBox(pState.candidates[pState.candidateIdx], pState.words, pState.fontSize, pState.pdfWidth, pState.pdfHeight);
+        updateReviewBoxOverlay();
+      });
+
+      document.getElementById('btn-fit-box-size').addEventListener('click', () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        const baseRect = pState.box || { x: pState.pdfWidth * 0.5, y: pState.pdfHeight * 0.84, w: 180, h: 60 };
+        pState.box = computeCompactBox(baseRect, pState.words, pState.fontSize, pState.pdfWidth, pState.pdfHeight);
+        updateReviewBoxOverlay();
+      });
+
+      document.getElementById('chk-skip-page').addEventListener('change', e => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        fileItem.pages[state.review.pageIndex].skipMemo = e.target.checked;
+        updateReviewBoxOverlay();
+        renderSourceList();
+      });
+
+      document.getElementById('btn-reset-words').addEventListener('click', () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        pState.words = JSON.parse(JSON.stringify(pState.origWords || []));
+        renderReviewWordList(pState);
+        renderReviewPageTabs(fileItem);
+        updateReviewBoxOverlay();
+      });
+
+      document.getElementById('btn-reanalyze-page').addEventListener('click', () => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (fileItem) reanalyzeSinglePage(fileItem, state.review.pageIndex);
+      });
+
+      // 오버레이 박스 마우스 드래그 이동 & 우하단 핸들 리사이즈
+      const overlay = document.getElementById('review-box-overlay');
+      const resizeHandle = document.getElementById('review-resize-handle');
+
+      overlay.addEventListener('pointerdown', e => {
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        if (!pState.box) return;
+
+        e.preventDefault();
+        state.review.dragMode = e.target === resizeHandle ? 'resize' : 'move';
+        state.review.startX = e.clientX;
+        state.review.startY = e.clientY;
+        state.review.origBox = { ...pState.box };
+        overlay.setPointerCapture(e.pointerId);
+      });
+
+      overlay.addEventListener('pointermove', e => {
+        if (!state.review.dragMode) return;
+        const fileItem = state.files.find(f => f.id === state.review.fileId);
+        if (!fileItem) return;
+        const pState = fileItem.pages[state.review.pageIndex];
+        const s = state.review.canvasScale;
+        const dx = (e.clientX - state.review.startX) / s;
+        const dy = (e.clientY - state.review.startY) / s;
+        const ob = state.review.origBox;
+
+        if (state.review.dragMode === 'move') {
+          pState.box.x = Math.max(4, Math.min(ob.x + dx, pState.pdfWidth - ob.w - 4));
+          pState.box.y = Math.max(4, Math.min(ob.y + dy, pState.pdfHeight - ob.h - 4));
+        } else if (state.review.dragMode === 'resize') {
+          pState.box.w = Math.max(80, Math.min(ob.w + dx, pState.pdfWidth - ob.x - 4));
+          pState.box.h = Math.max(26, Math.min(ob.h + dy, pState.pdfHeight - ob.y - 4));
+        }
+        updateReviewBoxOverlay();
+      });
+
+      overlay.addEventListener('pointerup', e => {
+        if (state.review.dragMode) {
+          state.review.dragMode = null;
+          try { overlay.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
