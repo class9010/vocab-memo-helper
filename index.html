@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>초등 영작 문제집 단어 메모 자동 삽입기 (초고속 에디션)</title>
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Google Fonts: Noto Sans KR & Inter -->
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- External Libraries (All have zero-dependency pure-JS fallbacks built in) -->
+  <!-- External Libraries (PDF.js, pdf-lib, JSZip) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
@@ -40,7 +40,7 @@
       cursor: move;
       border: 2px solid rgba(79, 70, 229, 0.88);
       border-radius: 6px;
-      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.2);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.22);
       z-index: 15;
     }
     .vocab-resize-se {
@@ -90,14 +90,14 @@
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">⚡ 초고속 에디션</span>
             <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">원본 규격 100% 유지</span>
           </div>
-          <p class="text-xs text-slate-500 truncate">병렬 동시 분석 · 텍스트 추출 우선 하이브리드 · 페이지 범위 지정으로 대용량 문제집을 초고속 처리합니다.</p>
+          <p class="text-xs text-slate-500 truncate">한→영 영작 핵심 어휘 추출 · 가로 2-up 여백 자동 탐지 · 병렬 초고속 분석 지원</p>
         </div>
       </div>
 
-      <!-- API Key Modal Button + Model Indicator -->
+      <!-- API Key Modal Button + Active Model Indicator -->
       <div class="flex items-center gap-2 flex-wrap">
         <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-          <span id="header-model-badge" class="text-indigo-700 font-bold">gemini-2.5-flash</span>
+          <span id="header-model-badge" class="text-indigo-700 font-bold">gemini-2.5-flash-lite</span>
           <span class="text-slate-300">|</span>
           <span id="header-concurrency-badge" class="text-amber-700 font-bold">4개 병렬</span>
         </div>
@@ -119,6 +119,38 @@
 
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4 flex flex-col">
+
+    <!-- GLOBAL API ERROR / AUTO-PAUSE WARNING BANNER -->
+    <div id="api-error-banner" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 id="api-error-banner-title" class="text-sm font-bold text-rose-900">API 호출 오류가 발생했습니다</h3>
+            <p id="api-error-banner-msg" class="text-xs text-rose-800 mt-0.5 break-words leading-relaxed"></p>
+            <p id="api-error-banner-hint" class="text-[11px] text-rose-700 mt-1">
+              API 키가 올바른지, 무료 티어 할당량(429) 초과 여부인지 'API 키 · 모델 설정'의 [API 연결 테스트] 버튼으로 확인해 주세요.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 self-end sm:self-start">
+          <button
+            id="banner-open-api-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+          >API 설정 &amp; 테스트</button>
+          <button
+            id="banner-dismiss-btn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer"
+          >닫기</button>
+        </div>
+      </div>
+    </div>
 
     <!-- TOP CARD: Directory Bar + Sample PDF Generator + High-Speed Settings -->
     <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 space-y-4">
@@ -176,28 +208,39 @@
               id="generate-sample-btn"
               type="button"
               class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
-              title="실제 초등 영작 문제집 형태의 2권(각 2페이지) 샘플 PDF를 즉시 생성합니다."
+              title="한글 영작 문항 + 영어 해석 문항이 포함된 초등 영작 샘플 PDF 2권을 즉시 생성합니다."
             >
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
               </svg>
-              <span>샘플 문제집 PDF 자동 생성</span>
+              <span>샘플 문제집 PDF 생성</span>
             </button>
           </div>
         </div>
 
         <p class="text-[11px] text-slate-500 flex items-center gap-1.5 flex-wrap">
           <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]">⚡ 하이브리드 엔진</span>
-          <span>텍스트형 PDF는 <strong>문자만 경량 추출(100배 고속)</strong>해 전송하고, 스캔본 PDF만 자동으로 저용량 OCR 이미지로 분석합니다.</span>
+          <span>텍스트가 있는 PDF는 <strong>한글+영문 텍스트를 경량 추출</strong>해 초고속 전송하며, 텍스트가 없는 스캔본만 저용량 OCR 이미지로 자동 전환합니다. (완전 빈 페이지만 스킵)</span>
         </p>
       </div>
 
       <!-- Row 2: Workbook & High-Speed Execution Settings -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <!-- Extraction Mode (NEW) -->
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label for="extract-mode-select" class="block text-xs font-bold text-indigo-800 mb-1">🎯 어휘 추출 모드</label>
+          <select id="extract-mode-select" class="w-full rounded-xl border border-indigo-300 bg-indigo-50/50 px-2.5 py-2 text-xs sm:text-sm font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ko_en_both" selected>한→영 영작 + 해석 통합 (추천)</option>
+            <option value="en_only">영어 지문 어휘만 추출</option>
+          </select>
+        </div>
+
         <!-- Target Grade -->
         <div class="lg:col-span-2">
           <label for="grade-select" class="block text-xs font-semibold text-slate-600 mb-1">대상 학년</label>
           <select id="grade-select" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="초등 1학년">초등 1학년</option>
+            <option value="초등 2학년">초등 2학년</option>
             <option value="초등 3학년">초등 3학년</option>
             <option value="초등 4학년" selected>초등 4학년</option>
             <option value="초등 5학년">초등 5학년</option>
@@ -207,14 +250,14 @@
         </div>
 
         <!-- Max Words -->
-        <div class="lg:col-span-2">
-          <label for="max-words-select" class="block text-xs font-semibold text-slate-600 mb-1">페이지당 최대 단어</label>
-          <select id="max-words-select" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="4">최대 4개</option>
-            <option value="6" selected>최대 6개 (추천)</option>
-            <option value="8">최대 8개</option>
-            <option value="10">최대 10개</option>
-            <option value="12">최대 12개</option>
+        <div class="lg:col-span-1">
+          <label for="max-words-select" class="block text-xs font-semibold text-slate-600 mb-1">최대 단어</label>
+          <select id="max-words-select" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="4">4개</option>
+            <option value="6">6개</option>
+            <option value="8" selected>8개</option>
+            <option value="10">10개</option>
+            <option value="12">12개</option>
           </select>
         </div>
 
@@ -223,6 +266,7 @@
           <label for="concurrency-select" class="block text-xs font-bold text-amber-800 mb-1">⚡ 동시 병렬 처리</label>
           <select id="concurrency-select" class="w-full rounded-xl border border-amber-300 bg-amber-50/60 px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="1">1개 순차 (무료키 안전)</option>
+            <option value="2">2개 병렬</option>
             <option value="3">3개 병렬</option>
             <option value="4" selected>4개 병렬 (추천)</option>
             <option value="5">5개 병렬 (초고속)</option>
@@ -231,12 +275,12 @@
 
         <!-- Global Page Range -->
         <div class="lg:col-span-2">
-          <label for="global-range-input" class="block text-xs font-bold text-indigo-800 mb-1">📄 전역 페이지 범위</label>
+          <label for="global-range-input" class="block text-xs font-bold text-slate-700 mb-1">📄 전역 페이지 범위</label>
           <input
             id="global-range-input"
             type="text"
-            placeholder="전체 (예: 2-10, 15)"
-            class="w-full rounded-xl border border-indigo-200 bg-indigo-50/30 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="전체 (예: 5-20)"
+            class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
 
@@ -275,26 +319,26 @@
             >+</button>
           </div>
         </div>
+      </div>
 
-        <!-- Box Style -->
-        <div class="lg:col-span-2">
-          <label for="box-style-select" class="block text-xs font-semibold text-slate-600 mb-1">힌트창 스타일</label>
-          <select id="box-style-select" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      <!-- Row 3: Box Style & Exclude Words -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+        <div class="sm:col-span-4 lg:col-span-3 flex items-center gap-2">
+          <label for="box-style-select" class="text-xs font-semibold text-slate-600 shrink-0">힌트창 스타일:</label>
+          <select id="box-style-select" class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="bordered" selected>깔끔 테두리형</option>
             <option value="minimal">미니멀 텍스트형</option>
           </select>
         </div>
-      </div>
-
-      <!-- Optional Exclude Words Row -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-0.5">
-        <label for="exclude-words-input" class="text-xs font-semibold text-slate-600 shrink-0">제외할 단어 (선택):</label>
-        <input
-          id="exclude-words-input"
-          type="text"
-          placeholder="이미 학습해서 힌트창에서 뺄 영단어를 쉼표로 입력 (예: school, happy, summer)"
-          class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        />
+        <div class="sm:col-span-8 lg:col-span-9 flex items-center gap-2">
+          <label for="exclude-words-input" class="text-xs font-semibold text-slate-600 shrink-0">제외 단어 (선택):</label>
+          <input
+            id="exclude-words-input"
+            type="text"
+            placeholder="이미 학습해서 힌트창에서 뺄 영단어를 쉼표로 입력 (예: school, happy, apple)"
+            class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
       </div>
 
       <!-- Live High-Speed Worker Pool Progress Banner -->
@@ -416,23 +460,23 @@
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
           <span class="text-xs font-bold text-slate-700 shrink-0">실시간 작업 로그</span>
-          <span id="latest-log-summary" class="text-xs text-slate-500 truncate">초고속 엔진 준비 완료 — 폴더를 선택하거나 '샘플 문제집 PDF 자동 생성'을 눌러 시작하세요.</span>
+          <span id="latest-log-summary" class="text-xs text-slate-500 truncate">초고속 엔진 준비 완료 — 먼저 우측 상단에서 API 연결 테스트 후 PDF를 분석해 보세요.</span>
         </div>
         <span id="toggle-log-label" class="text-[11px] font-semibold text-indigo-600 shrink-0">펼치기 ▼</span>
       </button>
-      <div id="activity-log-body" class="hidden border-t border-slate-100 bg-slate-900 text-slate-200 font-mono text-[11px] p-3 max-h-44 overflow-y-auto space-y-1"></div>
+      <div id="activity-log-body" class="hidden border-t border-slate-100 bg-slate-900 text-slate-200 font-mono text-[11px] p-3 max-h-48 overflow-y-auto space-y-1"></div>
     </section>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 0: Gemini API Key & Model Configuration Modal                    -->
+  <!-- MODAL 0: Gemini API Key, Verified Models & 1-Second Connection Test    -->
   <!-- ===================================================================== -->
   <div id="api-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center text-xs font-bold">AI</span>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900">Gemini API 키 · 고속 모델 설정</h3>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">Gemini API 키 · 모델 설정</h3>
         </div>
         <button id="close-api-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -443,32 +487,49 @@
 
       <div class="p-5 space-y-4">
         <div>
-          <label for="api-key-input" class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key (`localStorage` 안전 저장)</label>
+          <label for="api-key-input" class="block text-xs font-bold text-slate-700 mb-1">Google AI Studio API Key</label>
           <input
             id="api-key-input"
             type="password"
             autocomplete="off"
-            placeholder="AIzaSy... (미리보기 환경은 비워두어도 자동 연동)"
+            placeholder="AIzaSy... (브라우저 localStorage에 안전하게 저장)"
             class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
-            입력한 키는 외부 서버가 아닌 현재 사용자 브라우저에만 저장됩니다. 무료 API 키 사용 시 병렬 수를 <strong>1개 순차</strong>로 설정하면 429 제한 없이 안정적입니다.
+            GitHub Pages 등 외부 주소에서 실행할 때는 반드시 본인의 API 키를 입력해 주세요. 무료 티어 키는 병렬 수를 <strong>1~2개</strong>로 낮추면 429 제한 없이 안정적입니다.
           </p>
         </div>
 
         <div>
-          <label for="model-select" class="block text-xs font-bold text-slate-700 mb-1">AI 분석 모델 선택</label>
+          <label for="model-select" class="block text-xs font-bold text-slate-700 mb-1">검증된 Gemini 모델 선택</label>
           <select id="model-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (기본 · 정확도+속도 균형)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (경량 · 최단 지연시간)</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash (호환성 우수)</option>
+            <option value="gemini-2.5-flash-lite" selected>gemini-2.5-flash-lite (기본값 · 초고속·추천)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (정확도 우선)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (안정적 호환)</option>
           </select>
+        </div>
+
+        <!-- 1-Second Connection Test Area -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">연결 상태 확인</span>
+            <button
+              id="test-api-btn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
+            >
+              <span>⚡ API 연결 테스트</span>
+            </button>
+          </div>
+          <div id="api-test-result" class="text-xs text-slate-500 leading-relaxed">
+            테스트 버튼을 눌러 API 키와 선택한 모델이 정상 응답하는지 바로 확인하세요.
+          </div>
         </div>
       </div>
 
       <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
         <button id="clear-api-key-btn" type="button" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-600 cursor-pointer">키 초기화</button>
-        <button id="save-api-key-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer">설정 저장</button>
+        <button id="save-api-key-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer">설정 저장</button>
       </div>
     </div>
   </div>
@@ -586,6 +647,19 @@
             </div>
           </div>
 
+          <!-- Page Error Alert (Shown if this page failed API extraction) -->
+          <div id="review-page-error-box" class="hidden px-4 py-2.5 border-b border-rose-200 bg-rose-50 space-y-1.5 shrink-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-rose-800">⚠ 이 페이지 API 분석 실패</span>
+              <button
+                id="review-retry-page-btn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition cursor-pointer"
+              >↻ 이 페이지 다시 분석</button>
+            </div>
+            <p id="review-page-error-text" class="text-[11px] text-rose-700 break-words"></p>
+          </div>
+
           <!-- Fine-Grained Font Size Controller (5.0pt ~ 12.0pt) -->
           <div class="px-4 py-2.5 border-b border-slate-200 bg-indigo-50/40 space-y-2 shrink-0">
             <div class="flex items-center justify-between gap-2">
@@ -622,13 +696,13 @@
               <input
                 id="review-new-word-input"
                 type="text"
-                placeholder="새 영단어 (예: explore)"
+                placeholder="새 영단어 (예: flour)"
                 class="w-[38%] rounded-lg border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <input
                 id="review-new-meaning-input"
                 type="text"
-                placeholder="한글 뜻 (예: 탐험하다)"
+                placeholder="한글 뜻 (예: 밀가루)"
                 class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <button
@@ -646,10 +720,11 @@
 
       <!-- Modal Footer -->
       <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div class="text-xs text-slate-500">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>단어 있음
-          <span class="inline-block w-2 h-2 rounded-full bg-amber-500 ml-2.5 mr-1"></span>여백 좁음
-          <span class="inline-block w-2 h-2 rounded-full bg-slate-300 ml-2.5 mr-1"></span>제외/없음
+        <div class="text-xs text-slate-500 flex items-center flex-wrap gap-x-3 gap-y-1">
+          <span><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>단어 있음</span>
+          <span><span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1"></span>여백 좁음</span>
+          <span><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span>API 오류</span>
+          <span><span class="inline-block w-2 h-2 rounded-full bg-slate-300 mr-1"></span>제외/빈페이지</span>
         </div>
 
         <div class="flex items-center gap-2.5">
@@ -708,17 +783,21 @@
 
   <script>
     // =========================================================================
-    // 1. Constants, Font Metrics & Application State
+    // 1. Constants, Verified Models, Font Metrics & Application State
     // =========================================================================
     const STORAGE_KEY_API = 'gemini_api_key';
-    const STORAGE_KEY_MODEL = 'vocab_memo_gemini_model';
+    const STORAGE_KEY_MODEL = 'vocab_memo_gemini_model_v3';
+    const ALLOWED_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+    const DEFAULT_MODEL = 'gemini-2.5-flash-lite';
     const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const KOREAN_FONT_STACK = '"Noto Sans KR", "Inter", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
 
     const MIN_FONT_PT = 5.0;
     const MAX_FONT_PT = 12.0;
     const DEFAULT_FONT_PT = 7.5;
-    const MIN_ENGLISH_CHARS_FOR_TEXT_MODE = 25;
+    const MIN_TEXT_CHARS_FOR_TEXT_MODE = 20; // Korean + English meaningful text threshold for fast text-only mode
+    const BLANK_PIXEL_RATIO_THRESHOLD = 0.003; // 0.3% non-white pixel threshold for truly blank pages
+    const MAX_CONSECUTIVE_API_ERRORS = 3;
 
     function normalizeFontPt(val) {
       const num = parseFloat(val);
@@ -738,66 +817,13 @@
       return { body, title, lineMult, padX, padBottom, headerH, colGap };
     }
 
-    // Built-in Elementary/Middle Vocabulary Dictionary (graceful fallback if API key is missing/offline)
-    const FALLBACK_VOCAB_DICT = {
-      itinerary: { meaning: '여행 일정표' },
-      destination: { meaning: '목적지, 여행지' },
-      memorable: { meaning: '기억에 남는' },
-      souvenir: { meaning: '기념품' },
-      enthusiastic: { meaning: '열정적인, 신난' },
-      luggage: { meaning: '여행 짐, 수하물' },
-      departure: { meaning: '출발' },
-      explore: { meaning: '탐험하다, 둘러보다' },
-      detailed: { meaning: '상세한, 자세한' },
-      traditional: { meaning: '전통적인' },
-      experience: { meaning: '경험' },
-      entire: { meaning: '전체의' },
-      instrument: { meaning: '악기, 도구' },
-      fascinating: { meaning: '아주 흥미로운' },
-      rehearsal: { meaning: '예행연습, 리허설' },
-      atmosphere: { meaning: '분위기' },
-      concentrate: { meaning: '집중하다' },
-      creative: { meaning: '창의적인' },
-      accomplish: { meaning: '이루다, 성취하다' },
-      orchestra: { meaning: '관현악단' },
-      participate: { meaning: '참여하다' },
-      schedule: { meaning: '일정, 시간표' },
-      cooperate: { meaning: '협동하다, 협력하다' },
-      assignment: { meaning: '과제, 숙제' },
-      principal: { meaning: '교장 선생님' },
-      auditorium: { meaning: '강당' },
-      cafeteria: { meaning: '급식실, 구내식당' },
-      volunteer: { meaning: '자원봉사하다' },
-      actively: { meaning: '적극적으로' },
-      organized: { meaning: '정리정돈된' },
-      experiment: { meaning: '실험' },
-      environment: { meaning: '환경' },
-      hypothesis: { meaning: '가설' },
-      observe: { meaning: '관찰하다' },
-      encourage: { meaning: '격려하다, 응원하다' },
-      confident: { meaning: '자신감 있는' },
-      presentation: { meaning: '발표' },
-      protect: { meaning: '보호하다, 지키다' },
-      adventure: { meaning: '모험' },
-      curious: { meaning: '호기심이 많은' },
-      discover: { meaning: '발견하다' },
-      imagine: { meaning: '상상하다' },
-      important: { meaning: '중요한' },
-      prepare: { meaning: '준비하다' },
-      decision: { meaning: '결정' },
-      challenge: { meaning: '도전' },
-      improve: { meaning: '향상시키다, 나아지다' },
-      respect: { meaning: '존중하다' },
-      responsibility: { meaning: '책임감' },
-      celebrate: { meaning: '축하하다' },
-    };
-
     const state = {
       files: [],
       directoryLabel: '',
       filterQuery: '',
       isBusy: false,
       isCancelled: false,
+      isAutoPaused: false,
       abortController: null,
       logs: [],
       review: {
@@ -822,13 +848,25 @@
       openApiModalBtn: document.getElementById('open-api-modal-btn'),
       apiStatusDot: document.getElementById('api-status-dot'),
 
+      // Top Error Warning Banner
+      apiErrorBanner: document.getElementById('api-error-banner'),
+      apiErrorBannerTitle: document.getElementById('api-error-banner-title'),
+      apiErrorBannerMsg: document.getElementById('api-error-banner-msg'),
+      apiErrorBannerHint: document.getElementById('api-error-banner-hint'),
+      bannerOpenApiBtn: document.getElementById('banner-open-api-btn'),
+      bannerDismissBtn: document.getElementById('banner-dismiss-btn'),
+
+      // API Modal
       apiModal: document.getElementById('api-modal'),
       closeApiModalBtn: document.getElementById('close-api-modal-btn'),
       apiKeyInput: document.getElementById('api-key-input'),
       modelSelect: document.getElementById('model-select'),
+      testApiBtn: document.getElementById('test-api-btn'),
+      apiTestResult: document.getElementById('api-test-result'),
       saveApiKeyBtn: document.getElementById('save-api-key-btn'),
       clearApiKeyBtn: document.getElementById('clear-api-key-btn'),
 
+      // Directory & Settings
       directoryDropZone: document.getElementById('directory-drop-zone'),
       directoryInput: document.getElementById('directory-input'),
       directoryBadge: document.getElementById('directory-badge'),
@@ -838,6 +876,7 @@
       addPdfBtn: document.getElementById('add-pdf-btn'),
       generateSampleBtn: document.getElementById('generate-sample-btn'),
 
+      extractModeSelect: document.getElementById('extract-mode-select'),
       gradeSelect: document.getElementById('grade-select'),
       maxWordsSelect: document.getElementById('max-words-select'),
       concurrencySelect: document.getElementById('concurrency-select'),
@@ -898,6 +937,9 @@
       reviewExcludeToggle: document.getElementById('review-exclude-toggle'),
       reviewAutoFitToggle: document.getElementById('review-auto-fit-toggle'),
       reviewResetWordsBtn: document.getElementById('review-reset-words-btn'),
+      reviewPageErrorBox: document.getElementById('review-page-error-box'),
+      reviewPageErrorText: document.getElementById('review-page-error-text'),
+      reviewRetryPageBtn: document.getElementById('review-retry-page-btn'),
       reviewFontSizeBadge: document.getElementById('review-font-size-badge'),
       reviewApplyFontAllBtn: document.getElementById('review-apply-font-all-btn'),
       reviewFontDecBtn: document.getElementById('review-font-dec-btn'),
@@ -924,7 +966,7 @@
     };
 
     // =========================================================================
-    // 2. Utility Helpers, Page Range Parser, Logging & Toasts
+    // 2. Utility Helpers, Page Range Parser, Warning Banner & Logging
     // =========================================================================
     function clampNum(v, min, max) {
       return Math.max(min, Math.min(max, v));
@@ -955,8 +997,19 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
     }
 
+    function showApiErrorBanner(title, message, hint = '') {
+      el.apiErrorBannerTitle.textContent = title;
+      el.apiErrorBannerMsg.textContent = message;
+      if (hint) el.apiErrorBannerHint.textContent = hint;
+      el.apiErrorBanner.classList.remove('hidden');
+    }
+
+    function hideApiErrorBanner() {
+      el.apiErrorBanner.classList.add('hidden');
+    }
+
     /**
-     * Parses human page range strings like "2-10, 15" or "1~5" into 0-based page index Set.
+     * Parses human page range strings like "5-15, 20" or "2~10" into a 0-based index Set.
      * Returns null when empty or "전체" (meaning all pages).
      */
     function parsePageRangeSet(rangeStr, totalPages) {
@@ -985,15 +1038,18 @@
       return selected;
     }
 
-    function countEnglishChars(text) {
-      const matches = String(text || '').match(/[A-Za-z]/g);
+    /**
+     * Counts meaningful Korean + English characters (excluding whitespace & punctuation).
+     */
+    function countMeaningfulChars(text) {
+      const matches = String(text || '').match(/[A-Za-z가-힣]/g);
       return matches ? matches.length : 0;
     }
 
     function addLog(message, level = 'info') {
       const stamp = nowTimeString();
       state.logs.push({ stamp, message, level });
-      if (state.logs.length > 200) state.logs.shift();
+      if (state.logs.length > 250) state.logs.shift();
 
       el.latestLogSummary.textContent = `[${stamp}] ${message}`;
 
@@ -1001,7 +1057,7 @@
         info: 'text-slate-200',
         success: 'text-emerald-300',
         warning: 'text-amber-300',
-        error: 'text-rose-300',
+        error: 'text-rose-400 font-semibold',
       };
       const line = document.createElement('div');
       line.className = colorMap[level] || 'text-slate-200';
@@ -1025,7 +1081,7 @@
       setTimeout(() => {
         div.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => div.remove(), 300);
-      }, 3600);
+      }, 4000);
     }
 
     function triggerDownload(blob, filename) {
@@ -1050,13 +1106,15 @@
     }
 
     function getActiveModelName() {
-      return el.modelSelect.value || 'gemini-2.5-flash';
+      const val = el.modelSelect.value;
+      return ALLOWED_MODELS.includes(val) ? val : DEFAULT_MODEL;
     }
 
     function getCurrentSettings() {
       return {
+        extractMode: el.extractModeSelect.value || 'ko_en_both',
         grade: el.gradeSelect.value,
-        maxWords: parseInt(el.maxWordsSelect.value, 10) || 6,
+        maxWords: parseInt(el.maxWordsSelect.value, 10) || 8,
         concurrency: clampNum(parseInt(el.concurrencySelect.value, 10) || 4, 1, 5),
         globalRange: el.globalRangeInput.value.trim(),
         fontSizePt: normalizeFontPt(el.fontSizeSelect.value),
@@ -1294,11 +1352,13 @@
     }
 
     // =========================================================================
-    // 5. 2D Pixel Brightness Grid Whitespace Detector
+    // 5. 2D Pixel Brightness Grid Whitespace Detector (Portrait + Landscape 2-up)
+    //    Also returns exact `nonWhiteRatio` so only truly blank pages (< 0.3%) skip.
     // =========================================================================
     function detectBlankRegionsFromCanvas(canvas) {
-      const gridCols = 48;
-      const gridRows = 68;
+      const isLandscape = canvas.width > canvas.height * 1.05;
+      const gridCols = isLandscape ? 68 : 48;
+      const gridRows = isLandscape ? 48 : 68;
 
       const sampleCanvas = document.createElement('canvas');
       sampleCanvas.width = gridCols * 4;
@@ -1310,6 +1370,8 @@
 
       const imgData = sctx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
       const w = sampleCanvas.width;
+      const totalPixels = sampleCanvas.width * sampleCanvas.height;
+      let totalNonWhitePixels = 0;
 
       const rawGrid = Array.from({ length: gridRows }, () => new Uint8Array(gridCols));
       for (let r = 0; r < gridRows; r++) {
@@ -1321,12 +1383,17 @@
               const px = c * 4 + dx;
               const idx = (py * w + px) * 4;
               const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-              if (lum < 238) nonWhite++;
+              if (lum < 238) {
+                nonWhite++;
+                totalNonWhitePixels++;
+              }
             }
           }
           rawGrid[r][c] = nonWhite === 0 ? 1 : 0;
         }
       }
+
+      const nonWhiteRatio = totalNonWhitePixels / Math.max(1, totalPixels);
 
       const safeGrid = Array.from({ length: gridRows }, () => new Uint8Array(gridCols));
       const edgeX = 2;
@@ -1350,6 +1417,9 @@
       const heights = new Int32Array(gridCols);
       const rawCandidates = [];
 
+      const minNormW = isLandscape ? 0.15 : 0.20;
+      const minNormH = isLandscape ? 0.065 : 0.055;
+
       for (let r = 0; r < gridRows; r++) {
         for (let c = 0; c < gridCols; c++) {
           heights[c] = safeGrid[r][c] === 1 ? heights[c] + 1 : 0;
@@ -1371,13 +1441,13 @@
             const nx = cLeft / gridCols;
             const ny = rTop / gridRows;
 
-            if (nw >= 0.22 && nh >= 0.055) {
+            if (nw >= minNormW && nh >= minNormH) {
               const area = nw * nh;
               let posBonus = 1.0;
-              if (ny >= 0.68) posBonus = 1.45;
-              else if (ny >= 0.55) posBonus = 1.18;
-              else if (ny <= 0.14 && nx >= 0.45) posBonus = 1.12;
-              else if (nx >= 0.65) posBonus = 1.08;
+              if (ny >= 0.62) posBonus = 1.45;
+              else if (ny >= 0.45) posBonus = 1.22;
+              else if (ny <= 0.16 && nx >= 0.45) posBonus = 1.12;
+              else if (nx >= 0.55) posBonus = 1.15;
 
               rawCandidates.push({ nx, ny, nw, nh, area, score: area * posBonus });
             }
@@ -1401,28 +1471,28 @@
       };
 
       for (const cand of rawCandidates) {
-        if (distinct.every(d => iou(d, cand) < 0.32)) {
+        if (distinct.every(d => iou(d, cand) < 0.30)) {
           distinct.push(cand);
         }
-        if (distinct.length >= 4) break;
+        if (distinct.length >= 5) break;
       }
 
-      if (distinct.length > 0 && distinct[0].nw >= 0.68 && distinct.length < 4) {
+      if (distinct.length > 0 && distinct[0].nw >= 0.66 && distinct.length < 5) {
         const main = distinct[0];
         const rightHalf = {
-          nx: main.nx + main.nw * 0.45,
+          nx: main.nx + main.nw * 0.48,
           ny: main.ny,
-          nw: main.nw * 0.55,
+          nw: main.nw * 0.52,
           nh: main.nh,
-          area: main.area * 0.55,
+          area: main.area * 0.52,
           score: main.score * 0.95,
         };
         const leftHalf = {
           nx: main.nx,
           ny: main.ny,
-          nw: main.nw * 0.55,
+          nw: main.nw * 0.52,
           nh: main.nh,
-          area: main.area * 0.55,
+          area: main.area * 0.52,
           score: main.score * 0.9,
         };
         if (distinct.every(d => iou(d, rightHalf) < 0.7)) distinct.push(rightHalf);
@@ -1433,24 +1503,30 @@
       sampleCanvas.height = 0;
 
       if (distinct.length === 0) {
-        const fallback = { nx: 0.50, ny: 0.87, nw: 0.45, nh: 0.095 };
+        const fallback = isLandscape
+          ? { nx: 0.54, ny: 0.80, nw: 0.42, nh: 0.14 }
+          : { nx: 0.50, ny: 0.87, nw: 0.45, nh: 0.095 };
         return {
           box: fallback,
           candidates: [
             fallback,
-            { nx: 0.05, ny: 0.87, nw: 0.45, nh: 0.095 },
-            { nx: 0.52, ny: 0.04, nw: 0.43, nh: 0.085 },
+            isLandscape
+              ? { nx: 0.04, ny: 0.80, nw: 0.42, nh: 0.14 }
+              : { nx: 0.05, ny: 0.87, nw: 0.45, nh: 0.095 },
+            { nx: 0.52, ny: 0.04, nw: 0.43, nh: 0.09 },
           ],
           spaceWarning: true,
+          nonWhiteRatio,
         };
       }
 
       const best = distinct[0];
-      const tightSpace = best.nw < 0.30 || best.nh < 0.075;
+      const tightSpace = best.nw < (isLandscape ? 0.20 : 0.28) || best.nh < 0.072;
       return {
         box: { nx: best.nx, ny: best.ny, nw: best.nw, nh: best.nh },
         candidates: distinct.map(d => ({ nx: d.nx, ny: d.ny, nw: d.nw, nh: d.nh })),
         spaceWarning: tightSpace,
+        nonWhiteRatio,
       };
     }
 
@@ -1478,11 +1554,11 @@
     }
 
     function computeCompactBoxInRegion(region, pageWidthPt, pageHeightPt, items, styleMode = 'bordered', fontSizePt = DEFAULT_FONT_PT) {
-      const safeRegion = region || { nx: 0.48, ny: 0.86, nw: 0.47, nh: 0.11 };
+      const safeRegion = region || { nx: 0.50, ny: 0.84, nw: 0.45, nh: 0.12 };
       const activeItems = (items || []).filter(w => (w.word || '').trim() || (w.meaning || '').trim());
 
       if (activeItems.length === 0) {
-        const nw = Math.min(safeRegion.nw, 0.42);
+        const nw = Math.min(safeRegion.nw, 0.36);
         const nh = Math.min(safeRegion.nh, 0.08);
         return {
           nx: safeRegion.nx + Math.max(0, safeRegion.nw - nw),
@@ -1505,7 +1581,7 @@
         const wWord = measureCtx.measureText('• ' + (it.word || '')).width;
         measureCtx.font = `400 ${fm.body}px ${KOREAN_FONT_STACK}`;
         const wMean = measureCtx.measureText(' : ' + (it.meaning || '')).width;
-        maxItemW = Math.max(maxItemW, Math.min(wWord + wMean + 4, pageWidthPt * 0.44));
+        maxItemW = Math.max(maxItemW, Math.min(wWord + wMean + 4, pageWidthPt * 0.42));
       }
 
       const regWpt = safeRegion.nw * pageWidthPt;
@@ -1515,26 +1591,26 @@
       if (activeItems.length >= 4) {
         const h1 = headerH + activeItems.length * rowH + padBottom;
         const w2 = padX * 2 + maxItemW * 2 + colGap;
-        if (regWpt >= Math.min(w2, 200) && (h1 > regHpt || activeItems.length >= 5)) {
+        if (regWpt >= Math.min(w2, 195) && (h1 > regHpt || activeItems.length >= 5)) {
           cols = 2;
         }
         const h2 = headerH + Math.ceil(activeItems.length / 2) * rowH + padBottom;
         const w3 = padX * 2 + maxItemW * 3 + colGap * 2;
-        if (activeItems.length >= 7 && h2 > regHpt && regWpt >= Math.min(w3, 320)) {
+        if (activeItems.length >= 7 && h2 > regHpt && regWpt >= Math.min(w3, 310)) {
           cols = 3;
         }
       }
 
       const rows = Math.ceil(activeItems.length / cols);
       const idealWpt = padX * 2 + cols * maxItemW + (cols - 1) * colGap;
-      const minWpt = Math.max(92, padX * 2 + cols * Math.max(72, fm.body * 10));
+      const minWpt = Math.max(90, padX * 2 + cols * Math.max(70, fm.body * 9.8));
       const targetWpt = Math.min(regWpt, Math.max(minWpt, idealWpt));
 
       const showHeader = regHpt >= headerH + rowH * 1.1;
       const idealHpt = (showHeader ? headerH : 3.5) + rows * rowH + padBottom;
       const targetHpt = Math.min(regHpt, Math.max(20, idealHpt));
 
-      const nw = clampNum(targetWpt / pageWidthPt, 0.10, safeRegion.nw);
+      const nw = clampNum(targetWpt / pageWidthPt, 0.09, safeRegion.nw);
       const nh = clampNum(targetHpt / pageHeightPt, 0.032, safeRegion.nh);
 
       const regionCenterX = safeRegion.nx + safeRegion.nw / 2;
@@ -1697,9 +1773,9 @@
     }
 
     // =========================================================================
-    // 7. Sample Elementary Writing Workbook Generator (2 PDFs × 2 Pages)
+    // 7. Sample Elementary Writing Workbook Generator (Korean + English 2-up)
     // =========================================================================
-    function createWorksheetCanvas(drawFn, widthPt = 595.28, heightPt = 841.89, scale = 1.6) {
+    function createWorksheetCanvas(drawFn, widthPt = 841.89, heightPt = 595.28, scale = 1.5) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(widthPt * scale);
       canvas.height = Math.round(heightPt * scale);
@@ -1745,282 +1821,185 @@
       if (state.isBusy) return;
       try {
         el.generateSampleBtn.disabled = true;
-        addLog('샘플 초등 영작 문제집 2권(각 2페이지) 생성을 시작합니다...');
+        addLog('가로 2-up 한글 영작 + 해석 샘플 문제집 2권을 생성하는 중...');
         try { await document.fonts.ready; } catch (_) {}
 
-        const A4_W = 595.28;
-        const A4_H = 841.89;
+        const LAND_W = 841.89; // A4 Landscape (2-up worksheet)
+        const LAND_H = 595.28;
 
-        const drawHeaderBanner = (ctx, W, color, unitLabel, titleText, pageTag) => {
-          ctx.fillStyle = color;
-          ctx.fillRect(36, 36, W - 72, 46);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = `700 11px ${KOREAN_FONT_STACK}`;
-          ctx.fillText(unitLabel, 50, 54);
-          ctx.font = `700 15.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText(titleText, 50, 73);
-          ctx.textAlign = 'right';
-          ctx.font = `600 11px ${KOREAN_FONT_STACK}`;
-          ctx.fillText(pageTag, W - 48, 64);
-          ctx.textAlign = 'left';
+        const drawTwoUpLayout = (ctx, W, H, accent, leftTitle, leftItems, rightTitle, rightItems) => {
+          const mid = W / 2;
+          // Center subtle divider
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(mid, 24);
+          ctx.lineTo(mid, H - 24);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const drawHalf = (ox, title, items) => {
+            ctx.fillStyle = accent;
+            ctx.fillRect(ox + 26, 28, mid - 52, 34);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `700 12px ${KOREAN_FONT_STACK}`;
+            ctx.fillText(title, ox + 38, 49);
+
+            let y = 92;
+            items.forEach(item => {
+              ctx.fillStyle = '#0F172A';
+              ctx.font = `600 11.5px ${KOREAN_FONT_STACK}`;
+              ctx.fillText(item.q, ox + 30, y);
+              ctx.strokeStyle = '#CBD5E1';
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.moveTo(ox + 34, y + 22);
+              ctx.lineTo(ox + mid - 30, y + 22);
+              ctx.stroke();
+              y += 50;
+            });
+          };
+
+          drawHalf(0, leftTitle, leftItems);
+          drawHalf(mid, rightTitle, rightItems);
         };
 
-        const drawWritingLines = (ctx, x0, x1, startY, count, gap) => {
-          ctx.strokeStyle = '#CBD5E1';
-          ctx.lineWidth = 1;
-          for (let i = 0; i < count; i++) {
-            const y = startY + i * gap;
-            ctx.beginPath();
-            ctx.moveTo(x0, y);
-            ctx.lineTo(x1, y);
-            ctx.stroke();
-          }
-        };
+        const p1Canvas = createWorksheetCanvas((ctx, W, H) => {
+          drawTwoUpLayout(
+            ctx, W, H, '#4F46E5',
+            'CH01.U02 영작 워크시트 (PAGE 1)',
+            [
+              { q: '1. 우리는 밀가루가 필요하다.' },
+              { q: '2. 그 정보는 매우 유용하다.' },
+              { q: '3. 공기가 신선하고 깨끗하다.' },
+              { q: '4. 그는 케이크를 만들기 위해 설탕이 필요하다.' },
+              { q: '5. The farmer has three sheep.' },
+              { q: '6. Riley is my cousin.' },
+            ],
+            'CH01.U02 영작 워크시트 (PAGE 2)',
+            [
+              { q: '7. 그녀는 우산이 필요하다.' },
+              { q: '8. 그 상자들은 비어 있다.' },
+              { q: '9. 나는 감자 두 개가 필요하다.' },
+              { q: '10. Pass me the salt, please.' },
+            ]
+          );
+        }, LAND_W, LAND_H);
 
-        const u1p1Canvas = createWorksheetCanvas((ctx, W) => {
-          drawHeaderBanner(ctx, W, '#4F46E5', 'ELEMENTARY WRITING WORKBOOK · UNIT 1', '여행과 추억 (Travel & Memories)', 'Page 1');
-          ctx.fillStyle = '#1E293B';
-          ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('A. 다음 영어 문장을 읽고 우리말로 자연스럽게 해석해 보세요.', 42, 114);
-
-          const s1 = [
-            '1. Our family planned a detailed itinerary before choosing our summer destination.',
-            '2. Visiting Jeju Island was the most memorable experience of my entire vacation.',
-            '3. I bought a handmade wooden souvenir at the traditional market for my grandmother.',
-            '4. All the students looked enthusiastic as they packed their luggage before departure.',
-          ];
-          let y = 148;
-          s1.forEach(line => {
-            ctx.fillStyle = '#0F172A';
-            ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
-            ctx.fillText(line, 48, y);
-            drawWritingLines(ctx, 48, W - 48, y + 25, 1, 26);
-            y += 58;
-          });
-
-          ctx.fillStyle = '#1E293B';
-          ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('B. 괄호 안의 단어를 활용해 내가 가고 싶은 여행지를 영어로 써 보세요.', 42, 405);
-          ctx.fillStyle = '#475569';
-          ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('5. 나는 내년 여름에 새로운 도시를 탐험하고 싶다. (explore / destination)', 48, 436);
-          drawWritingLines(ctx, 48, W - 48, 464, 2, 28);
-          ctx.fillText('6. 우리는 기억에 남는 여행을 위해 일정을 함께 세웠다. (memorable / itinerary)', 48, 532);
-          drawWritingLines(ctx, 48, W - 48, 560, 2, 28);
-        }, A4_W, A4_H);
-
-        const u1p2Canvas = createWorksheetCanvas((ctx, W) => {
-          drawHeaderBanner(ctx, W, '#4F46E5', 'ELEMENTARY WRITING WORKBOOK · UNIT 1', '나의 취미와 도전 (Hobbies & Challenge)', 'Page 2');
-          ctx.fillStyle = '#F8FAFC';
-          ctx.fillRect(42, 102, W - 84, 188);
-          ctx.strokeStyle = '#CBD5E1';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(42, 102, W - 84, 188);
-
-          ctx.fillStyle = '#334155';
-          ctx.font = `700 12.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('[Read & Think] 다음 짧은 글을 읽고 아래 질문에 영어로 답해 보세요.', 56, 126);
-
-          const passage1 = [
-            'Learning to play a musical instrument is a fascinating hobby for children.',
-            'Every Saturday morning, Jiho joins his orchestra rehearsal in a warm atmosphere.',
-            'At first, it was difficult to concentrate on reading the notes quickly.',
-            'With creative practice, Jiho was proud to accomplish his first stage concert!',
-          ];
-          ctx.fillStyle = '#0F172A';
-          ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
-          let py = 158;
-          passage1.forEach(l => { ctx.fillText(l, 56, py); py += 26; });
-
-          ctx.fillStyle = '#1E293B';
-          ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('C. 나의 취미와 이루고 싶은 목표를 3문장으로 영작해 보세요.', 42, 326);
-          ctx.fillStyle = '#475569';
-          ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('힌트 표현: fascinating (아주 흥미로운), concentrate (집중하다), accomplish (이루다)', 48, 354);
-          drawWritingLines(ctx, 48, W - 48, 392, 6, 36);
-        }, A4_W, A4_H);
-
-        const u2p1Canvas = createWorksheetCanvas((ctx, W) => {
-          drawHeaderBanner(ctx, W, '#0D9488', 'ELEMENTARY WRITING WORKBOOK · UNIT 2', '즐거운 학교생활과 협동 (School Life)', 'Page 1');
-          ctx.fillStyle = '#1E293B';
-          ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('A. 학교생활에 관한 다음 문장을 해석하고 핵심 단어를 확인해 보세요.', 42, 114);
-
-          const s2 = [
-            '1. Every student should participate actively in the morning club schedule.',
-            '2. We had to cooperate with our team to finish the science assignment on time.',
-            '3. After the principal gave a short speech in the auditorium, we walked to the cafeteria.',
-            '4. Many fourth graders volunteer to keep the classroom library neat and organized.',
-          ];
-          let y = 148;
-          s2.forEach(line => {
-            ctx.fillStyle = '#0F172A';
-            ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
-            ctx.fillText(line, 48, y);
-            drawWritingLines(ctx, 48, W - 48, y + 25, 1, 26);
-            y += 58;
-          });
-
-          ctx.fillStyle = '#1E293B';
-          ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('B. 우리 반 친구들과 협동했던 경험을 영어로 써 보세요.', 42, 405);
-          ctx.fillStyle = '#475569';
-          ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('5. 나는 친구들과 함께 영어 발표 과제를 준비했다. (cooperate / assignment)', 48, 436);
-          drawWritingLines(ctx, 48, W - 48, 464, 2, 28);
-          ctx.fillText('6. 우리는 점심시간에 급식실에서 즐겁게 이야기를 나눴다. (cafeteria / schedule)', 48, 532);
-          drawWritingLines(ctx, 48, W - 48, 560, 2, 28);
-        }, A4_W, A4_H);
-
-        const u2p2Canvas = createWorksheetCanvas((ctx, W) => {
-          drawHeaderBanner(ctx, W, '#0D9488', 'ELEMENTARY WRITING WORKBOOK · UNIT 2', '과학 발표와 환경 보호 (Science & Nature)', 'Page 2');
-          ctx.fillStyle = '#F0FDFA';
-          ctx.fillRect(42, 102, W - 84, 188);
-          ctx.strokeStyle = '#99F6E4';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(42, 102, W - 84, 188);
-
-          ctx.fillStyle = '#115E59';
-          ctx.font = `700 12.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('[Science Diary] 과학 동아리 활동 일기를 읽고 문장을 완성해 보세요.', 56, 126);
-
-          const passage2 = [
-            'Today our class did a water-filtering experiment to protect our local environment.',
-            'Before starting, each group wrote down a clear hypothesis in their notebook.',
-            'We carefully tried to observe how clean water flowed through sand and pebbles.',
-            'Our teacher helped encourage shy speakers to feel confident during the presentation.',
-          ];
-          ctx.fillStyle = '#0F172A';
-          ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
-          let py = 158;
-          passage2.forEach(l => { ctx.fillText(l, 56, py); py += 26; });
-
-          ctx.fillStyle = '#1E293B';
-          ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
-          ctx.fillText('C. 환경을 지키기 위해 학교에서 실천할 수 있는 일을 영어로 써 보세요.', 42, 326);
-          drawWritingLines(ctx, 48, W - 48, 366, 6, 36);
-        }, A4_W, A4_H);
+        const p2Canvas = createWorksheetCanvas((ctx, W, H) => {
+          drawTwoUpLayout(
+            ctx, W, H, '#0D9488',
+            'CH03.U02 영작 워크시트 (PAGE 3)',
+            [
+              { q: '1. 그들은 강당에 있지 않다.' },
+              { q: '2. 그녀는 너의 이웃이니?' },
+              { q: '3. 우리는 지난 주말에 해변에 있었다.' },
+              { q: '4. 나는 발표 전에 긴장되었다.' },
+              { q: '5. The traffic was bad this morning.' },
+              { q: '6. We were late for the meeting.' },
+            ],
+            'CH03.U02 영작 워크시트 (PAGE 4)',
+            [
+              { q: '7. 어젯밤에 심한 폭풍이 있었다.' },
+              { q: '8. 지난주에 시내에서 축제가 있었니?' },
+              { q: '9. Is he your homeroom teacher?' },
+            ]
+          );
+        }, LAND_W, LAND_H);
 
         const pdf1 = await canvasesToPdfBytes([
-          { canvas: u1p1Canvas, widthPt: A4_W, heightPt: A4_H },
-          { canvas: u1p2Canvas, widthPt: A4_W, heightPt: A4_H },
-        ]);
-        const pdf2 = await canvasesToPdfBytes([
-          { canvas: u2p1Canvas, widthPt: A4_W, heightPt: A4_H },
-          { canvas: u2p2Canvas, widthPt: A4_W, heightPt: A4_H },
+          { canvas: p1Canvas, widthPt: LAND_W, heightPt: LAND_H },
+          { canvas: p2Canvas, widthPt: LAND_W, heightPt: LAND_H },
         ]);
 
         const sampleEntries = [
           {
-            file: new File([pdf1.pdfBytes], '초등영작_Unit1_여행과취미.pdf', { type: 'application/pdf' }),
+            file: new File([pdf1.pdfBytes], '샘플_한영영작_2up워크시트.pdf', { type: 'application/pdf' }),
             bytes: pdf1.pdfBytes,
-            relativePath: '샘플_초등영작문제집/초등영작_Unit1_여행과취미.pdf',
+            relativePath: '샘플_초등영작/샘플_한영영작_2up워크시트.pdf',
             cachedPages: [
               {
                 dataUrl: pdf1.jpegPages[0].dataUrl,
-                widthPt: A4_W,
-                heightPt: A4_H,
-                sampleText: 'Our family planned a detailed itinerary before choosing our summer destination. Visiting Jeju Island was the most memorable experience of my entire vacation. I bought a handmade wooden souvenir at the traditional market for my grandmother. All the students looked enthusiastic as they packed their luggage before departure. explore destination memorable itinerary.',
+                widthPt: LAND_W,
+                heightPt: LAND_H,
+                sampleText: '1. 우리는 밀가루가 필요하다. 2. 그 정보는 매우 유용하다. 3. 공기가 신선하고 깨끗하다. 4. 그는 케이크를 만들기 위해 설탕이 필요하다. 5. The farmer has three sheep. 6. Riley is my cousin. 7. 그녀는 우산이 필요하다. 8. 그 상자들은 비어 있다. 9. 나는 감자 두 개가 필요하다. 10. Pass me the salt, please.',
               },
               {
                 dataUrl: pdf1.jpegPages[1].dataUrl,
-                widthPt: A4_W,
-                heightPt: A4_H,
-                sampleText: 'Learning to play a musical instrument is a fascinating hobby for children. Every Saturday morning Jiho joins his orchestra rehearsal in a warm atmosphere. At first it was difficult to concentrate on reading the notes quickly. With creative practice Jiho was proud to accomplish his first stage concert.',
-              },
-            ],
-          },
-          {
-            file: new File([pdf2.pdfBytes], '초등영작_Unit2_학교생활.pdf', { type: 'application/pdf' }),
-            bytes: pdf2.pdfBytes,
-            relativePath: '샘플_초등영작문제집/초등영작_Unit2_학교생활.pdf',
-            cachedPages: [
-              {
-                dataUrl: pdf2.jpegPages[0].dataUrl,
-                widthPt: A4_W,
-                heightPt: A4_H,
-                sampleText: 'Every student should participate actively in the morning club schedule. We had to cooperate with our team to finish the science assignment on time. After the principal gave a short speech in the auditorium we walked to the cafeteria. Many fourth graders volunteer to keep the classroom library neat and organized.',
-              },
-              {
-                dataUrl: pdf2.jpegPages[1].dataUrl,
-                widthPt: A4_W,
-                heightPt: A4_H,
-                sampleText: 'Today our class did a water-filtering experiment to protect our local environment. Before starting each group wrote down a clear hypothesis in their notebook. We carefully tried to observe how clean water flowed through sand and pebbles. Our teacher helped encourage shy speakers to feel confident during the presentation.',
+                widthPt: LAND_W,
+                heightPt: LAND_H,
+                sampleText: '1. 그들은 강당에 있지 않다. 2. 그녀는 너의 이웃이니? 3. 우리는 지난 주말에 해변에 있었다. 4. 나는 발표 전에 긴장되었다. 5. The traffic was bad this morning. 6. We were late for the meeting. 7. 어젯밤에 심한 폭풍이 있었다. 8. 지난주에 시내에서 축제가 있었니? 9. Is he your homeroom teacher?',
               },
             ],
           },
         ];
 
-        [u1p1Canvas, u1p2Canvas, u2p1Canvas, u2p2Canvas].forEach(c => { c.width = 0; c.height = 0; });
+        p1Canvas.width = 0; p1Canvas.height = 0;
+        p2Canvas.width = 0; p2Canvas.height = 0;
 
-        await addLoadedPdfEntries(sampleEntries, '샘플_초등영작문제집');
-        addLog('샘플 PDF 2권(초등영작_Unit1_여행과취미.pdf, 초등영작_Unit2_학교생활.pdf) 생성 완료!', 'success');
+        await addLoadedPdfEntries(sampleEntries, '샘플_초등영작');
+        addLog('샘플 2-up 한글 영작 워크시트 PDF 생성 완료!', 'success');
       } catch (err) {
         addLog(`샘플 PDF 생성 실패: ${err.message}`, 'error');
-        showToast(`샘플 PDF 생성 중 오류가 발생했습니다: ${err.message}`, 'error');
+        showToast(`샘플 PDF 생성 오류: ${err.message}`, 'error');
       } finally {
         el.generateSampleBtn.disabled = false;
       }
     }
 
     // =========================================================================
-    // 8. Text-First Hybrid Gemini API Extractor + Smart Exponential Backoff
+    // 8. Gemini REST API Client (Verified Models, Detailed Errors & 1s Test)
     // =========================================================================
-    function extractVocabLocally(textInput, settings) {
-      const excludeSet = new Set(
-        (settings.excludeWords || '')
-          .toLowerCase()
-          .split(/[,\s]+/)
-          .filter(Boolean)
-      );
-      const tokens = String(textInput || '')
-        .toLowerCase()
-        .match(/[a-z]{4,}/g) || [];
-
-      const seen = new Set();
-      const results = [];
-      for (const word of tokens) {
-        if (seen.has(word) || excludeSet.has(word)) continue;
-        if (FALLBACK_VOCAB_DICT[word]) {
-          seen.add(word);
-          results.push({
-            word,
-            meaning: FALLBACK_VOCAB_DICT[word].meaning,
-          });
-        }
-        if (results.length >= settings.maxWords) break;
+    class GeminiApiError extends Error {
+      constructor(status, message, rawDetail = '') {
+        super(message);
+        this.name = 'GeminiApiError';
+        this.status = status;
+        this.rawDetail = rawDetail;
       }
-      return results;
     }
 
-    /**
-     * Calls Gemini API using either:
-     *  - Text-First Hybrid mode (`mode === 'text'`, sends lightweight extracted text — 100x smaller & faster)
-     *  - Compressed OCR Image mode (`mode === 'ocr'`, sends low-res JPEG `scale: 1.1, quality: 0.72`)
-     */
-    async function extractVocabViaGeminiHybrid({ mode, extractedText, base64Jpeg }, settings, signal) {
-      const apiKey = getActiveApiKey();
-      const modelName = settings.modelName || 'gemini-2.5-flash';
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
+    function buildVocabPrompt(settings) {
       const excludeRule = settings.excludeWords
-        ? `\n5. 다음 단어들은 이미 배웠으므로 제외해: ${settings.excludeWords}`
+        ? `\n- 아래 단어는 이미 학습했으므로 반드시 제외해: ${settings.excludeWords}`
         : '';
 
-      const basePrompt = `너는 한국 초등 영어 교사야.
-주어진 초등 영작 문제집 페이지 내용을 보고, **${settings.grade}** 학생이 문장을 해석하거나 영작할 때 어려워할 만한 영단어나 숙어만 골라 뜻을 정리해 줘.
+      if (settings.extractMode === 'en_only') {
+        return `너는 한국 초등 영어 전문 교사야.
+주어진 초등 영작/문법 문제집 페이지에서 **이미 인쇄되어 있는 영어 단어/숙어** 중, **${settings.grade}** 학생이 해석하거나 이해하기 어려워할 핵심 어휘를 골라 뜻을 정리해 줘.
 
-[규칙]
-1. ${settings.grade} 수준의 기초 어휘(예: apple, go, happy, school, family, summer 등)는 포함하지 마.
-2. 표지, 목차, 정답지이거나 영어 문장이 거의 없는 페이지라면 빈 배열([])을 반환해.
-3. 최대 ${settings.maxWords}개까지만 가장 핵심적인 단어로 추려줘.
-4. 뜻은 초등학생이 이해하기 쉬운 짧은 한글 표현(1~2개)으로 적어줘.${excludeRule}`;
+[추출 규칙]
+- 교재 헤더/푸터 정보(예: Ascent English, Grammar Inside Starter, Word Training, PAGE, Name, 전화번호 등)는 절대 추출하지 마.
+- 아주 기초적인 기능어(I, you, he, she, is, are, am, a, an, the, in, on, to, my, this, that)나 최하위 기초 단어(apple, cat, dog, book, school, happy, go, like)만 제외하고, **${settings.grade}** 학생에게 실질적으로 도움이 되는 명사·동사·형용사·부사·숙어를 지나치게 아끼지 말고 적극 골라줘.
+- 표지나 안내문만 있는 페이지라면 빈 배열([])을 반환해.
+- 최대 ${settings.maxWords}개까지 가장 도움이 되는 순서대로 추려줘.
+- 영단어는 기본형(원형)으로 적고, 한글 뜻은 초등학생 눈높이에 맞게 1~2개의 짧고 명확한 표현으로 적어줘.${excludeRule}`;
+      }
 
+      // Default: 'ko_en_both' (한→영 영작 + 해석 통합 모드)
+      return `너는 한국 초등 영어 영작/문법 전문 교사야.
+주어진 문제집 페이지는 초등학생이 **한글 문장을 영어로 영작(한→영)**하거나 **영어 문장을 해석**하는 워크시트야.
+**${settings.grade}** 학생이 이 페이지의 문제를 스스로 풀 때 가장 필요로 할 핵심 영단어와 뜻을 골라 정리해 줘.
+
+[핵심 추출 규칙]
+1. **한글 영작 문항 대응 (가장 중요):** 페이지에 한글로만 제시된 영작 문항(예: "우리는 밀가루가 필요하다" → flour: 밀가루, "그 정보는 유용하다" → information: 정보, useful: 유용한, "그들은 강당에 있지 않다" → auditorium: 강당, "그녀는 너의 이웃이니?" → neighbor: 이웃)을 영어로 쓸 때 초등학생이 스펠링이나 단어를 몰라 막힐 만한 핵심 영단어(명사·동사·형용사·부사·숙어)를 반드시 포함해 줘!
+2. **영어 문항 대응:** 페이지에 인쇄된 영어 문장/배열 문항 속에서도 **${settings.grade}** 수준에서 헷갈리거나 도움이 되는 핵심 단어(예: cousin, empty, umbrella, traffic, nervous, schedule, homeroom teacher 등)를 함께 포함해 줘.
+3. **제외 대상:** 교재 제목/머리말/꼬리말(Ascent English, Grammar Inside Starter, Word Training, Step, PAGE, Name 등)과 최기초 기능어(I, you, he, she, is, are, a, the, my, this, that, go, like, cat, dog, book, school)는 제외해.
+4. **적극 추출:** 기초 문법 워크시트(Starter 수준)라도 학생이 영작할 때 실제로 막히는 명사·동사·형용사·부사 어휘를 지나치게 보수적으로 버리지 말고, 해당 페이지에서 공부할 가치가 있는 단어를 **최대 ${settings.maxWords}개**까지 충실하게 골라줘.
+5. **표지/목차/완전 안내 페이지**로 영작·해석 문제가 전혀 없을 때만 빈 배열([])을 반환해.
+6. 영단어는 기본형(원형)으로 적고, 한글 뜻은 초등학생 눈높이에 맞게 짧고 명확하게(1~2개 표현) 적어줘.${excludeRule}`;
+    }
+
+    async function callGeminiExtract({ mode, extractedText, base64Jpeg }, settings, signal) {
+      const apiKey = getActiveApiKey();
+      const modelName = settings.modelName || DEFAULT_MODEL;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const prompt = buildVocabPrompt(settings);
       const userParts = mode === 'text'
-        ? [{ text: `${basePrompt}\n\n[페이지 추출 텍스트]\n${extractedText.slice(0, 4500)}` }]
+        ? [{ text: `${prompt}\n\n[페이지 추출 텍스트]\n${extractedText.slice(0, 6000)}` }]
         : [
-            { text: basePrompt },
+            { text: prompt },
             { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } },
           ];
 
@@ -2050,35 +2029,64 @@
         },
       };
 
-      const maxRetries = 4;
-      let delayMs = 900;
+      const maxRetries = 2;
+      let delayMs = 1000;
 
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         if (signal && signal.aborted) {
           throw new DOMException('Aborted', 'AbortError');
         }
 
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal,
-        });
+        let res;
+        try {
+          res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal,
+          });
+        } catch (netErr) {
+          if (netErr.name === 'AbortError') throw netErr;
+          throw new GeminiApiError(0, `네트워크 연결 실패: ${netErr.message}`);
+        }
 
         if (!res.ok) {
+          let apiMsg = res.statusText || 'Unknown Error';
+          try {
+            const errJson = await res.json();
+            if (errJson?.error?.message) apiMsg = errJson.error.message;
+          } catch (_) {}
+
+          // Retry transient 429/5xx with exponential backoff
           if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
             const jitter = Math.floor(Math.random() * 350);
             await sleep(delayMs + jitter);
             delayMs *= 2;
             continue;
           }
-          throw new Error(`API HTTP ${res.status}`);
+
+          throw new GeminiApiError(res.status, `HTTP ${res.status} (${modelName}): ${apiMsg}`, apiMsg);
         }
 
         const json = await res.json();
         const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) return [];
-        const parsed = JSON.parse(text);
+        if (!text) {
+          const finishReason = json?.candidates?.[0]?.finishReason || 'NO_CONTENT';
+          if (finishReason !== 'STOP') {
+            throw new GeminiApiError(200, `응답 차단 또는 빈 응답 (${finishReason})`);
+          }
+          return [];
+        }
+
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (parseErr) {
+          // Strip markdown fences if model accidentally wrapped JSON
+          const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          parsed = JSON.parse(cleaned);
+        }
+
         const list = Array.isArray(parsed?.items) ? parsed.items : [];
         return list
           .filter(it => it && it.word && it.meaning)
@@ -2088,11 +2096,62 @@
             meaning: String(it.meaning).trim(),
           }));
       }
+
       return [];
     }
 
+    /**
+     * 1-Second API Connection Test inside the API Settings Modal
+     */
+    async function runApiConnectionTest() {
+      const apiKey = el.apiKeyInput.value.trim();
+      const modelName = el.modelSelect.value;
+
+      el.testApiBtn.disabled = true;
+      el.apiTestResult.className = 'text-xs text-indigo-700 font-semibold';
+      el.apiTestResult.textContent = `⏳ ${modelName} 모델로 연결 테스트 중...`;
+
+      const t0 = performance.now();
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }],
+            generationConfig: { maxOutputTokens: 10, temperature: 0 },
+          }),
+        });
+
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) {
+          let errMsg = res.statusText || '요청 실패';
+          try {
+            const j = await res.json();
+            if (j?.error?.message) errMsg = j.error.message;
+          } catch (_) {}
+
+          el.apiTestResult.className = 'text-xs text-rose-700 font-semibold leading-relaxed';
+          el.apiTestResult.textContent = `✖ 연결 실패 (HTTP ${res.status}, ${ms}ms): ${errMsg}`;
+          addLog(`API 연결 테스트 실패 [HTTP ${res.status}] (${modelName}): ${errMsg}`, 'error');
+          return;
+        }
+
+        el.apiTestResult.className = 'text-xs text-emerald-700 font-bold leading-relaxed';
+        el.apiTestResult.textContent = `✔ 연결 성공! (${modelName} · 응답시간 ${ms}ms) — 바로 분석을 시작할 수 있습니다.`;
+        addLog(`API 연결 테스트 성공 (${modelName}, ${ms}ms)`, 'success');
+        hideApiErrorBanner();
+      } catch (err) {
+        el.apiTestResult.className = 'text-xs text-rose-700 font-semibold leading-relaxed';
+        el.apiTestResult.textContent = `✖ 네트워크 오류: ${err.message}`;
+        addLog(`API 연결 테스트 네트워크 오류: ${err.message}`, 'error');
+      } finally {
+        el.testApiBtn.disabled = false;
+      }
+    }
+
     // =========================================================================
-    // 9. Concurrent Worker-Pool Hybrid Analysis & High-DPI PDF Conversion
+    // 9. Concurrent Worker-Pool Hybrid Analysis (Zero Silent Skips, Auto-Pause)
     // =========================================================================
     async function extractPageTextFast(fileEntry, pageIdx, pdfJsDoc) {
       if (fileEntry.cachedPages && fileEntry.cachedPages[pageIdx]) {
@@ -2112,7 +2171,7 @@
       if (fileEntry.cachedPages && fileEntry.cachedPages[pageIdx]) {
         const cached = fileEntry.cachedPages[pageIdx];
         const img = await loadImageFromDataUrl(cached.dataUrl);
-        const scale = 1.1; // Fast lightweight scale for whitespace & preview
+        const scale = 1.1;
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(cached.widthPt * scale);
         canvas.height = Math.round(cached.heightPt * scale);
@@ -2133,8 +2192,7 @@
 
       const page = await pdfJsDoc.getPage(pageIdx + 1);
       const baseVp = page.getViewport({ scale: 1.0 });
-      // Fast scale 1.1 (great for both 48x68 grid whitespace detection & low-res OCR JPEG)
-      const vp = page.getViewport({ scale: 1.1 });
+      const vp = page.getViewport({ scale: 1.1 }); // Lightweight fast scale for whitespace + OCR JPEG
 
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(vp.width);
@@ -2151,16 +2209,128 @@
       };
     }
 
+    async function analyzeOnePageCore(entry, pageIdx, pdfJsDoc, settings, signal) {
+      // 1) Render lightweight page canvas for dimensions, blank pixel check & whitespace grid
+      const rendered = await renderPageForWhitespaceAndOcr(entry, pageIdx, pdfJsDoc);
+      const pageDataUrl = rendered.canvas.toDataURL('image/jpeg', 0.72);
+      const blankInfo = detectBlankRegionsFromCanvas(rendered.canvas);
+      rendered.canvas.width = 0;
+      rendered.canvas.height = 0;
+
+      // 2) Extract PDF text layer (both Korean + English)
+      const extractedText = await extractPageTextFast(entry, pageIdx, pdfJsDoc);
+      const trimmedText = extractedText.trim();
+
+      // 3) ONLY skip truly blank pages: 0 text chars AND < 0.3% non-white pixels
+      if (trimmedText.length === 0 && blankInfo.nonWhiteRatio < BLANK_PIXEL_RATIO_THRESHOLD) {
+        return {
+          status: 'blank',
+          pageData: {
+            pageNum: pageIdx + 1,
+            widthPt: rendered.widthPt,
+            heightPt: rendered.heightPt,
+            pageImageDataUrl: pageDataUrl,
+            extractionMode: 'blank',
+            words: [],
+            initialWords: [],
+            fontSizePt: settings.fontSizePt,
+            excluded: true,
+            error: false,
+            errorMsg: '',
+            box: blankInfo.box,
+            candidates: blankInfo.candidates,
+            candidateIdx: 0,
+            spaceWarning: false,
+          },
+        };
+      }
+
+      // 4) Hybrid mode decision: Korean+English text >= 20 chars → Fast Text Mode; otherwise → Low-res JPEG OCR
+      const meaningfulChars = countMeaningfulChars(trimmedText);
+      const isTextMode = meaningfulChars >= MIN_TEXT_CHARS_FOR_TEXT_MODE;
+      const mode = isTextMode ? 'text' : 'ocr';
+
+      // 5) Call Gemini API — NEVER silently swallow errors into "excluded"
+      try {
+        const words = await callGeminiExtract(
+          {
+            mode,
+            extractedText: trimmedText,
+            base64Jpeg: isTextMode ? '' : pageDataUrl.split(',')[1],
+          },
+          settings,
+          signal
+        );
+
+        const compactBox = computeCompactBoxInRegion(
+          blankInfo.box,
+          rendered.widthPt,
+          rendered.heightPt,
+          words,
+          settings.boxStyle,
+          settings.fontSizePt
+        );
+
+        return {
+          status: 'ok',
+          mode,
+          pageData: {
+            pageNum: pageIdx + 1,
+            widthPt: rendered.widthPt,
+            heightPt: rendered.heightPt,
+            pageImageDataUrl: pageDataUrl,
+            extractionMode: mode,
+            words,
+            initialWords: words.map(w => ({ word: w.word, meaning: w.meaning })),
+            fontSizePt: settings.fontSizePt,
+            excluded: words.length === 0,
+            error: false,
+            errorMsg: '',
+            box: compactBox,
+            candidates: blankInfo.candidates,
+            candidateIdx: 0,
+            spaceWarning: words.length > 0 && blankInfo.spaceWarning,
+          },
+        };
+      } catch (apiErr) {
+        if (apiErr.name === 'AbortError') throw apiErr;
+        return {
+          status: 'api_error',
+          mode,
+          error: apiErr,
+          pageData: {
+            pageNum: pageIdx + 1,
+            widthPt: rendered.widthPt,
+            heightPt: rendered.heightPt,
+            pageImageDataUrl: pageDataUrl,
+            extractionMode: 'error',
+            words: [],
+            initialWords: [],
+            fontSizePt: settings.fontSizePt,
+            excluded: false, // NOT silently excluded — explicitly marked as error
+            error: true,
+            errorMsg: apiErr.message || 'API 호출 오류',
+            box: blankInfo.box,
+            candidates: blankInfo.candidates,
+            candidateIdx: 0,
+            spaceWarning: false,
+          },
+        };
+      }
+    }
+
     async function runBatchAnalyze() {
-      const targets = state.files.filter(f => f.selected && f.status !== 'error');
+      const targets = state.files.filter(f => f.selected && f.status !== 'load_error');
       if (targets.length === 0) {
         showToast('어휘 분석할 PDF 파일을 먼저 체크해 주세요.', 'warning');
         return;
       }
 
       const settings = getCurrentSettings();
+      hideApiErrorBanner();
       state.isBusy = true;
       state.isCancelled = false;
+      state.isAutoPaused = false;
       state.abortController = new AbortController();
       updateButtonsState();
       renderSourceList();
@@ -2170,7 +2340,6 @@
       const docHandles = [];
 
       try {
-        // Prepare PDF documents & build flat page-level task queue honoring global + per-file page ranges
         for (const entry of targets) {
           entry.status = 'analyzing';
           entry.errorMsg = '';
@@ -2191,7 +2360,7 @@
             : (pdfJsDoc ? pdfJsDoc.numPages : 0);
 
           if (numPages === 0) {
-            entry.status = 'error';
+            entry.status = 'load_error';
             entry.errorMsg = 'PDF 페이지를 읽을 수 없습니다.';
             continue;
           }
@@ -2202,9 +2371,9 @@
           entry._totalTargetPages = 0;
           entry._textPages = 0;
           entry._ocrPages = 0;
-          entry._skipPages = 0;
+          entry._blankPages = 0;
+          entry._errorPages = 0;
 
-          // Per-file range overrides global range if entered
           const effectiveRange = (entry.pageRange || '').trim() || settings.globalRange;
           const allowedSet = parsePageRangeSet(effectiveRange, numPages);
 
@@ -2212,9 +2381,8 @@
             const inRange = !allowedSet || allowedSet.has(i);
             if (inRange) {
               entry._totalTargetPages++;
-              tasks.push({ entry, pageIdx: i, pdfJsDoc });
+              tasks.push({ entry, pageIdx: i, pdfJsDoc, outOfRange: false });
             } else {
-              // Out-of-range page: preserve untouched without AI call
               tasks.push({ entry, pageIdx: i, pdfJsDoc, outOfRange: true });
             }
           }
@@ -2233,7 +2401,10 @@
         let activeWorkers = 0;
         let textModeCount = 0;
         let ocrModeCount = 0;
-        let skippedCount = 0;
+        let blankSkipCount = 0;
+        let errorPageCount = 0;
+        let consecutiveApiErrors = 0;
+        let lastApiErrorMsg = '';
 
         const updateUiTick = (label) => {
           const elapsed = (performance.now() - startTime) / 1000;
@@ -2249,157 +2420,117 @@
           );
         };
 
-        updateUiTick(`병렬 워커 ${settings.concurrency}개로 초고속 어휘 분석 시작...`);
+        const modeLabel = settings.extractMode === 'ko_en_both' ? '한→영 영작+해석 통합' : '영어 지문 전용';
+        updateUiTick(`병렬 워커 ${settings.concurrency}개로 어휘 분석 시작...`);
         addLog(
-          `초고속 병렬 분석 시작 (${targets.length}개 파일, 총 ${totalQueueLen}p, 동시 ${settings.concurrency}워커, 모델: ${settings.modelName})`
+          `초고속 병렬 분석 시작 (${targets.length}개 파일, 총 ${totalQueueLen}p | 모델: ${settings.modelName} | 모드: ${modeLabel} | 동시 ${settings.concurrency}워커)`
         );
 
-        const processOnePageTask = async (task) => {
-          const { entry, pageIdx, pdfJsDoc, outOfRange } = task;
-          if (state.isCancelled) throw new DOMException('Aborted', 'AbortError');
-
-          // 1) Render lightweight page canvas for dimensions & whitespace grid
-          const rendered = await renderPageForWhitespaceAndOcr(entry, pageIdx, pdfJsDoc);
-          const pageDataUrl = rendered.canvas.toDataURL('image/jpeg', 0.72);
-          const blankInfo = detectBlankRegionsFromCanvas(rendered.canvas);
-          rendered.canvas.width = 0;
-          rendered.canvas.height = 0;
-
-          if (outOfRange) {
-            skippedCount++;
-            entry._skipPages++;
-            entry.pagesData[pageIdx] = {
-              pageNum: pageIdx + 1,
-              widthPt: rendered.widthPt,
-              heightPt: rendered.heightPt,
-              pageImageDataUrl: pageDataUrl,
-              extractionMode: 'skip',
-              words: [],
-              initialWords: [],
-              fontSizePt: settings.fontSizePt,
-              excluded: true,
-              box: blankInfo.box,
-              candidates: blankInfo.candidates,
-              candidateIdx: 0,
-              spaceWarning: false,
-            };
-            return;
-          }
-
-          // 2) Text-First Hybrid Check: extract PDF text layer first!
-          const extractedText = await extractPageTextFast(entry, pageIdx, pdfJsDoc);
-          const engCharCount = countEnglishChars(extractedText);
-
-          // Fast-skip cover / blank / Korean-only pages when text layer exists with < 12 English letters
-          if (extractedText.length >= 15 && engCharCount < 12) {
-            skippedCount++;
-            entry._skipPages++;
-            entry.pagesData[pageIdx] = {
-              pageNum: pageIdx + 1,
-              widthPt: rendered.widthPt,
-              heightPt: rendered.heightPt,
-              pageImageDataUrl: pageDataUrl,
-              extractionMode: 'skip',
-              words: [],
-              initialWords: [],
-              fontSizePt: settings.fontSizePt,
-              excluded: true,
-              box: blankInfo.box,
-              candidates: blankInfo.candidates,
-              candidateIdx: 0,
-              spaceWarning: false,
-            };
-            return;
-          }
-
-          const isTextMode = engCharCount >= MIN_ENGLISH_CHARS_FOR_TEXT_MODE;
-          const mode = isTextMode ? 'text' : 'ocr';
-          if (isTextMode) {
-            textModeCount++;
-            entry._textPages++;
-          } else {
-            ocrModeCount++;
-            entry._ocrPages++;
-          }
-
-          // 3) Extract difficult words via Gemini Hybrid API (Text-only vs Low-res JPEG OCR)
-          let words = [];
-          try {
-            words = await extractVocabViaGeminiHybrid(
-              {
-                mode,
-                extractedText,
-                base64Jpeg: isTextMode ? '' : pageDataUrl.split(',')[1],
-              },
-              settings,
-              state.abortController ? state.abortController.signal : undefined
-            );
-          } catch (apiErr) {
-            if (apiErr.name === 'AbortError' || state.isCancelled) throw apiErr;
-            words = extractVocabLocally(extractedText, settings);
-            addLog(
-              `${entry.name} ${pageIdx + 1}p: API 연결 불가(${apiErr.message}) → 내장 어휘 사전으로 ${words.length}개 추출`,
-              'warning'
-            );
-          }
-
-          const compactBox = computeCompactBoxInRegion(
-            blankInfo.box,
-            rendered.widthPt,
-            rendered.heightPt,
-            words,
-            settings.boxStyle,
-            settings.fontSizePt
-          );
-
-          entry.pagesData[pageIdx] = {
-            pageNum: pageIdx + 1,
-            widthPt: rendered.widthPt,
-            heightPt: rendered.heightPt,
-            pageImageDataUrl: pageDataUrl,
-            extractionMode: mode,
-            words,
-            initialWords: words.map(w => ({ word: w.word, meaning: w.meaning })),
-            fontSizePt: settings.fontSizePt,
-            excluded: words.length === 0,
-            box: compactBox,
-            candidates: blankInfo.candidates,
-            candidateIdx: 0,
-            spaceWarning: words.length > 0 && blankInfo.spaceWarning,
-          };
-
-          entry._donePages++;
-          entry.progressText = `${entry._donePages}/${entry._totalTargetPages}p`;
-        };
-
-        // Worker pool runner (executes up to `settings.concurrency` pages simultaneously)
         const workerLoop = async () => {
           while (true) {
-            if (state.isCancelled) break;
+            if (state.isCancelled || state.isAutoPaused) break;
             const myIdx = nextTaskIdx++;
             if (myIdx >= totalQueueLen) break;
 
             const task = tasks[myIdx];
+            const { entry, pageIdx, pdfJsDoc, outOfRange } = task;
             activeWorkers++;
             updateUiTick(
-              `[병렬 분석] ${task.entry.name} (${task.pageIdx + 1}p) · 완료 ${completedTasks}/${totalQueueLen}`
+              `[병렬 분석] ${entry.name} (${pageIdx + 1}p) · 완료 ${completedTasks}/${totalQueueLen}`
             );
 
             try {
-              await processOnePageTask(task);
+              if (outOfRange) {
+                const rendered = await renderPageForWhitespaceAndOcr(entry, pageIdx, pdfJsDoc);
+                const pageDataUrl = rendered.canvas.toDataURL('image/jpeg', 0.72);
+                const blankInfo = detectBlankRegionsFromCanvas(rendered.canvas);
+                rendered.canvas.width = 0;
+                rendered.canvas.height = 0;
+
+                entry.pagesData[pageIdx] = {
+                  pageNum: pageIdx + 1,
+                  widthPt: rendered.widthPt,
+                  heightPt: rendered.heightPt,
+                  pageImageDataUrl: pageDataUrl,
+                  extractionMode: 'out_of_range',
+                  words: [],
+                  initialWords: [],
+                  fontSizePt: settings.fontSizePt,
+                  excluded: true,
+                  error: false,
+                  errorMsg: '',
+                  box: blankInfo.box,
+                  candidates: blankInfo.candidates,
+                  candidateIdx: 0,
+                  spaceWarning: false,
+                };
+              } else {
+                const res = await analyzeOnePageCore(
+                  entry,
+                  pageIdx,
+                  pdfJsDoc,
+                  settings,
+                  state.abortController ? state.abortController.signal : undefined
+                );
+                entry.pagesData[pageIdx] = res.pageData;
+                entry._donePages++;
+                entry.progressText = `${entry._donePages}/${entry._totalTargetPages}p`;
+
+                if (res.status === 'blank') {
+                  blankSkipCount++;
+                  entry._blankPages++;
+                  addLog(`${entry.name} ${pageIdx + 1}p: 완전 빈 페이지(텍스트 0자 & 픽셀 <0.3%) → 자동 스킵`, 'info');
+                } else if (res.status === 'ok') {
+                  consecutiveApiErrors = 0; // Reset streak on success
+                  if (res.mode === 'text') {
+                    textModeCount++;
+                    entry._textPages++;
+                  } else {
+                    ocrModeCount++;
+                    entry._ocrPages++;
+                  }
+                  const tag = res.mode === 'text' ? '⚡텍스트' : '🖼OCR';
+                  addLog(`${entry.name} ${pageIdx + 1}p [${tag}]: ${res.pageData.words.length}개 단어 추출 완료`, 'info');
+                } else if (res.status === 'api_error') {
+                  errorPageCount++;
+                  entry._errorPages++;
+                  consecutiveApiErrors++;
+                  lastApiErrorMsg = res.pageData.errorMsg;
+
+                  addLog(`✖ ${entry.name} ${pageIdx + 1}p API 오류: ${lastApiErrorMsg}`, 'error');
+                  showApiErrorBanner(
+                    `API 호출 오류 발생 (${errorPageCount}페이지 실패)`,
+                    `${entry.name} ${pageIdx + 1}p — ${lastApiErrorMsg}`
+                  );
+
+                  if (consecutiveApiErrors >= MAX_CONSECUTIVE_API_ERRORS && !state.isAutoPaused) {
+                    state.isAutoPaused = true;
+                    if (state.abortController) state.abortController.abort();
+                    addLog(
+                      `⛔ 연속 ${MAX_CONSECUTIVE_API_ERRORS}회 API 오류 발생으로 분석을 자동 일시정지했습니다. 마지막 오류: ${lastApiErrorMsg}`,
+                      'error'
+                    );
+                    showApiErrorBanner(
+                      `⛔ 연속 ${MAX_CONSECUTIVE_API_ERRORS}회 API 오류로 분석이 자동 일시정지되었습니다`,
+                      `마지막 오류: ${lastApiErrorMsg}`,
+                      'API 키 누락·만료, 잘못된 권한(401/403), 또는 무료 티어 분당 요청 초과(429)일 수 있습니다. 우측 [API 설정 & 테스트]에서 확인 후 다시 시도해 주세요.'
+                    );
+                  }
+                }
+              }
             } catch (err) {
-              if (err.name === 'AbortError' || state.isCancelled) {
-                activeWorkers--;
+              if (err.name === 'AbortError' || state.isCancelled || state.isAutoPaused) {
+                activeWorkers = Math.max(0, activeWorkers - 1);
                 break;
               }
-              task.entry.status = 'error';
-              task.entry.errorMsg = err.message || '페이지 분석 오류';
-              addLog(`오류 (${task.entry.name} ${task.pageIdx + 1}p): ${err.message}`, 'error');
+              errorPageCount++;
+              entry._errorPages++;
+              addLog(`✖ ${entry.name} ${pageIdx + 1}p 처리 예외: ${err.message}`, 'error');
             } finally {
               activeWorkers = Math.max(0, activeWorkers - 1);
               completedTasks++;
               updateUiTick(
-                `[병렬 분석] 완료 ${completedTasks}/${totalQueueLen}p (⚡텍스트 ${textModeCount}p · 🖼OCR ${ocrModeCount}p)`
+                `[병렬 분석] 완료 ${completedTasks}/${totalQueueLen}p (⚡텍스트 ${textModeCount}p · 🖼OCR ${ocrModeCount}p · ✖오류 ${errorPageCount}p)`
               );
               renderSourceList();
             }
@@ -2409,32 +2540,45 @@
         const workerCount = Math.min(settings.concurrency, totalQueueLen);
         await Promise.all(Array.from({ length: workerCount }, () => workerLoop()));
 
-        // Finalize file statuses
+        // Finalize per-file statuses (preserve partial results even if auto-paused so user can inspect errors)
         let successFiles = 0;
         for (const entry of targets) {
-          if (entry.status === 'error') continue;
-          const validPages = (entry.pagesData || []).filter(Boolean);
-          if (!state.isCancelled && validPages.length === entry.pageCount) {
+          if (entry.status === 'load_error') continue;
+          const processedCount = (entry.pagesData || []).filter(Boolean).length;
+          entry.progressText = '';
+
+          if (entry._errorPages > 0) {
+            entry.status = 'error';
+            entry.errorMsg = `API 오류 ${entry._errorPages}p (검수에서 확인/재시도 가능)`;
+          } else if (!state.isCancelled && !state.isAutoPaused && processedCount === entry.pageCount) {
             entry.status = 'needs_review';
-            entry.progressText = '';
             successFiles++;
+          } else if (processedCount > 0) {
+            entry.status = 'needs_review';
           } else {
             entry.status = 'waiting';
-            entry.progressText = '';
           }
         }
 
         const totalSec = ((performance.now() - startTime) / 1000).toFixed(1);
-        if (state.isCancelled) {
+        if (state.isAutoPaused) {
+          showToast(`연속 ${MAX_CONSECUTIVE_API_ERRORS}회 API 오류로 자동 일시정지되었습니다. 상단 빨간 배너를 확인해 주세요.`, 'error');
+        } else if (state.isCancelled) {
           addLog('사용자에 의해 병렬 분석이 중지되었습니다.', 'warning');
           showToast('어휘 분석 작업이 중지되었습니다.', 'warning');
+        } else if (errorPageCount > 0) {
+          addLog(
+            `분석 종료 (${totalSec}초 | ⚡텍스트 ${textModeCount}p · 🖼OCR ${ocrModeCount}p · ✖오류 ${errorPageCount}p)`,
+            'warning'
+          );
+          showToast(`분석 완료 (${errorPageCount}페이지 API 오류 발생 — 검수 창에서 개별 재분석 가능)`, 'warning');
         } else if (successFiles > 0) {
           addLog(
-            `초고속 병렬 분석 완료! (${successFiles}개 파일, 소요 ${totalSec}초 | ⚡텍스트 고속 ${textModeCount}p · 🖼OCR ${ocrModeCount}p · 건너뜀 ${skippedCount}p)`,
+            `초고속 병렬 분석 완료! (${successFiles}개 파일, 소요 ${totalSec}초 | ⚡텍스트 ${textModeCount}p · 🖼OCR ${ocrModeCount}p · 빈페이지 ${blankSkipCount}p)`,
             'success'
           );
           showToast(
-            `${successFiles}개 파일 분석 완료 (${totalSec}초 소요)! '검수하기'로 확인 후 변환하세요.`,
+            `${successFiles}개 파일 분석 완료 (${totalSec}초 소요)! '검수하기'로 단어와 위치를 확인하세요.`,
             'success'
           );
         }
@@ -2452,6 +2596,9 @@
       }
     }
 
+    // =========================================================================
+    // 10. Lossless Vector-Preserving PDF Conversion & ZIP Export
+    // =========================================================================
     function drawNormalizedOverlayOnPdfPage(pdfPage, pngImage, box) {
       const crop = pdfPage.getCropBox() || pdfPage.getMediaBox();
       const rot = ((pdfPage.getRotation()?.angle || 0) % 360 + 360) % 360;
@@ -2506,7 +2653,7 @@
       let outBytes = null;
 
       for (const pData of fileEntry.pagesData) {
-        if (!pData || pData.excluded) continue;
+        if (!pData || pData.excluded || pData.error) continue;
         const cleanWords = pData.words
           .map(w => ({ word: (w.word || '').trim(), meaning: (w.meaning || '').trim() }))
           .filter(w => w.word && w.meaning);
@@ -2516,7 +2663,6 @@
         }
       }
 
-      // Primary ultra-fast vector-preserving path: PDFLib overlays crisp 3.5x PNG boxes directly onto original PDF pages
       if (typeof window.PDFLib !== 'undefined' && window.PDFLib.PDFDocument) {
         try {
           const pdfDoc = await window.PDFLib.PDFDocument.load(fileEntry.bytes.slice(0), {
@@ -2525,7 +2671,7 @@
           const pages = pdfDoc.getPages();
           for (let i = 0; i < fileEntry.pagesData.length; i++) {
             const pData = fileEntry.pagesData[i];
-            if (!pData || pData.excluded) continue;
+            if (!pData || pData.excluded || pData.error) continue;
             const cleanWords = pData.words
               .map(w => ({ word: (w.word || '').trim(), meaning: (w.meaning || '').trim() }))
               .filter(w => w.word && w.meaning);
@@ -2543,11 +2689,11 @@
         }
       }
 
-      // Fallback path if PDFLib is unavailable
       if (!outBytes) {
         const fallbackJpegPages = [];
         for (let i = 0; i < fileEntry.pagesData.length; i++) {
           const pData = fileEntry.pagesData[i];
+          if (!pData) continue;
           const baseImgUrl =
             (fileEntry.cachedPages && fileEntry.cachedPages[i] && fileEntry.cachedPages[i].dataUrl) ||
             pData.pageImageDataUrl;
@@ -2561,7 +2707,7 @@
           cctx.fillRect(0, 0, compCanvas.width, compCanvas.height);
           cctx.drawImage(baseImg, 0, 0, compCanvas.width, compCanvas.height);
 
-          const cleanWords = pData.excluded
+          const cleanWords = (pData.excluded || pData.error)
             ? []
             : pData.words.filter(w => (w.word || '').trim() && (w.meaning || '').trim());
 
@@ -2675,8 +2821,57 @@
       }
     }
 
+    async function downloadAllAsZip() {
+      const converted = state.files.filter(f => f.converted !== null);
+      if (converted.length === 0) return;
+
+      try {
+        el.downloadZipBtn.disabled = true;
+        addLog(`변환된 PDF ${converted.length}개 ZIP 압축 시작...`);
+
+        const used = new Set();
+        const zipEntries = converted.map(entry => {
+          let name = entry.converted.outputName;
+          let idx = 1;
+          while (used.has(name)) {
+            name = entry.converted.outputName.replace(/\.pdf$/i, `_${idx}.pdf`);
+            idx++;
+          }
+          used.add(name);
+          return { name, data: entry.converted.bytes };
+        });
+
+        let zipBlob = null;
+        if (typeof window.JSZip !== 'undefined') {
+          try {
+            const zip = new window.JSZip();
+            zipEntries.forEach(item => zip.file(item.name, item.data));
+            zipBlob = await zip.generateAsync({ type: 'blob' });
+          } catch (_) {
+            zipBlob = null;
+          }
+        }
+
+        if (!zipBlob) {
+          zipBlob = buildPureJsZipBlob(zipEntries);
+        }
+
+        const d = new Date();
+        const tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        const zipName = `영단어메모_일괄변환_${tag}.zip`;
+        triggerDownload(zipBlob, zipName);
+        addLog(`ZIP 일괄 다운로드 완료: ${zipName} (${zipEntries.length}개 파일)`, 'success');
+        showToast(`ZIP 일괄 다운로드가 시작되었습니다 (${zipEntries.length}개 파일).`, 'success');
+      } catch (err) {
+        addLog(`ZIP 압축 오류: ${err.message}`, 'error');
+        showToast(`ZIP 생성 중 오류가 발생했습니다: ${err.message}`, 'error');
+      } finally {
+        updateButtonsState();
+      }
+    }
+
     // =========================================================================
-    // 10. File Loading, UI Rendering & ZIP Download
+    // 11. File Loading & Dashboard List Rendering
     // =========================================================================
     async function addLoadedPdfEntries(entries, folderLabel = '') {
       const pdfOnly = entries.filter(
@@ -2715,6 +2910,7 @@
           converted: null,
           _textPages: 0,
           _ocrPages: 0,
+          _errorPages: 0,
         };
         state.files.push(entry);
         existingKeys.add(key);
@@ -2760,7 +2956,7 @@
         }
       } catch (_) {
         entry.pageCount = 0;
-        entry.status = 'error';
+        entry.status = 'load_error';
         entry.errorMsg = 'PDF를 열 수 없음 (손상/암호화)';
         entry.selected = false;
       }
@@ -2849,7 +3045,8 @@
         case 'converted':
           return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">변환 완료</span>`;
         case 'error':
-          return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700" title="${escapeHtml(entry.errorMsg)}">오류</span>`;
+        case 'load_error':
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700" title="${escapeHtml(entry.errorMsg)}">오류</span>`;
         default:
           return '';
       }
@@ -2860,7 +3057,7 @@
       el.sourceCountBadge.textContent = String(state.files.length);
       el.clearSourceBtn.classList.toggle('hidden', state.files.length === 0 || state.isBusy);
 
-      const selectable = visible.filter(f => f.status !== 'error');
+      const selectable = visible.filter(f => f.status !== 'load_error');
       el.selectAllCheckbox.checked = selectable.length > 0 && selectable.every(f => f.selected);
       el.selectAllCheckbox.disabled = selectable.length === 0 || state.isBusy;
 
@@ -2875,7 +3072,7 @@
             <p class="text-sm font-semibold text-slate-600">불러온 원본 PDF가 없습니다</p>
             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
               상단에서 <strong>폴더 선택</strong>을 누르거나,<br />
-              주황색 <strong>샘플 문제집 PDF 자동 생성</strong> 버튼으로 초고속 분석을 체험해 보세요.
+              <strong>샘플 문제집 PDF 생성</strong>으로 한→영 영작 어휘 추출을 테스트해 보세요.
             </p>
           </div>
         `;
@@ -2890,21 +3087,27 @@
       el.sourceListContainer.innerHTML = '';
 
       visible.forEach(entry => {
-        const canReview = entry.pagesData && entry.pagesData.length > 0 && !state.isBusy;
-        const wordTotal = entry.pagesData.reduce((acc, p) => acc + (p && !p.excluded ? p.words.length : 0), 0);
+        const analyzedPages = (entry.pagesData || []).filter(Boolean);
+        const canReview = analyzedPages.length > 0 && !state.isBusy;
+        const wordTotal = analyzedPages.reduce((acc, p) => acc + (!p.excluded && !p.error ? p.words.length : 0), 0);
         const pageStr = entry.pageCount === null ? '확인중' : `${entry.pageCount}p`;
 
         let modeSummaryHtml = '';
-        if (entry._textPages > 0 || entry._ocrPages > 0) {
+        if (entry._textPages > 0 || entry._ocrPages > 0 || entry._errorPages > 0) {
           const badges = [];
           if (entry._textPages > 0) badges.push(`<span class="text-indigo-700 font-semibold">⚡텍스트 ${entry._textPages}p</span>`);
           if (entry._ocrPages > 0) badges.push(`<span class="text-amber-700 font-semibold">🖼OCR ${entry._ocrPages}p</span>`);
+          if (entry._errorPages > 0) badges.push(`<span class="text-rose-600 font-bold">✖오류 ${entry._errorPages}p</span>`);
           modeSummaryHtml = ` · ${badges.join(' ')}`;
         }
 
         const card = document.createElement('div');
         card.className = `p-3 rounded-xl border transition flex items-start justify-between gap-2.5 ${
-          entry.selected ? 'border-indigo-200 bg-indigo-50/25' : 'border-slate-200 bg-white'
+          entry.status === 'error'
+            ? 'border-rose-200 bg-rose-50/35'
+            : entry.selected
+              ? 'border-indigo-200 bg-indigo-50/25'
+              : 'border-slate-200 bg-white'
         }`;
 
         card.innerHTML = `
@@ -2913,7 +3116,7 @@
               type="checkbox"
               data-check-id="${entry.id}"
               ${entry.selected ? 'checked' : ''}
-              ${state.isBusy || entry.status === 'error' ? 'disabled' : ''}
+              ${state.isBusy || entry.status === 'load_error' ? 'disabled' : ''}
               class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
             />
             <div class="min-w-0 flex-1">
@@ -2925,7 +3128,7 @@
               </div>
               <p class="text-[11px] text-slate-500 truncate mt-0.5">
                 ${pageStr} · ${formatBytes(entry.size)}
-                ${entry.pagesData.length > 0 ? `<span class="text-emerald-700 font-bold ml-1">· ${wordTotal}단어</span>` : ''}
+                ${analyzedPages.length > 0 ? `<span class="text-emerald-700 font-bold ml-1">· ${wordTotal}단어</span>` : ''}
                 ${modeSummaryHtml}
               </p>
               <div class="mt-1.5 flex items-center gap-1.5">
@@ -2935,11 +3138,11 @@
                   data-range-id="${entry.id}"
                   value="${escapeHtml(entry.pageRange || '')}"
                   ${state.isBusy ? 'disabled' : ''}
-                  placeholder="전역 설정 따름 (예: 2-8)"
+                  placeholder="전역 설정 따름 (예: 5-15)"
                   class="w-36 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
-              ${entry.errorMsg ? `<p class="text-[11px] text-rose-600 mt-0.5">${escapeHtml(entry.errorMsg)}</p>` : ''}
+              ${entry.errorMsg ? `<p class="text-[11px] text-rose-600 font-medium mt-1">${escapeHtml(entry.errorMsg)}</p>` : ''}
             </div>
           </div>
 
@@ -2950,9 +3153,11 @@
                     type="button"
                     data-review-id="${entry.id}"
                     class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      entry.status === 'needs_review'
-                        ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs'
-                        : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
+                      entry.status === 'error'
+                        ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
+                        : entry.status === 'needs_review'
+                          ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs'
+                          : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
                     }"
                   >검수하기</button>`
                 : ''
@@ -3091,9 +3296,9 @@
     }
 
     function updateButtonsState() {
-      const selectedValid = state.files.filter(f => f.selected && f.status !== 'error');
+      const selectedValid = state.files.filter(f => f.selected && f.status !== 'load_error');
       const selectedConvertible = state.files.filter(
-        f => f.selected && f.pagesData && f.pagesData.length > 0 && f.status !== 'error'
+        f => f.selected && (f.pagesData || []).some(Boolean) && f.status !== 'load_error'
       );
       const convertedAny = state.files.filter(f => f.converted !== null);
 
@@ -3102,62 +3307,13 @@
       el.downloadZipBtn.disabled = state.isBusy || convertedAny.length === 0;
     }
 
-    async function downloadAllAsZip() {
-      const converted = state.files.filter(f => f.converted !== null);
-      if (converted.length === 0) return;
-
-      try {
-        el.downloadZipBtn.disabled = true;
-        addLog(`변환된 PDF ${converted.length}개 ZIP 압축 시작...`);
-
-        const used = new Set();
-        const zipEntries = converted.map(entry => {
-          let name = entry.converted.outputName;
-          let idx = 1;
-          while (used.has(name)) {
-            name = entry.converted.outputName.replace(/\.pdf$/i, `_${idx}.pdf`);
-            idx++;
-          }
-          used.add(name);
-          return { name, data: entry.converted.bytes };
-        });
-
-        let zipBlob = null;
-        if (typeof window.JSZip !== 'undefined') {
-          try {
-            const zip = new window.JSZip();
-            zipEntries.forEach(item => zip.file(item.name, item.data));
-            zipBlob = await zip.generateAsync({ type: 'blob' });
-          } catch (_) {
-            zipBlob = null;
-          }
-        }
-
-        if (!zipBlob) {
-          zipBlob = buildPureJsZipBlob(zipEntries);
-        }
-
-        const d = new Date();
-        const tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-        const zipName = `영단어메모_일괄변환_${tag}.zip`;
-        triggerDownload(zipBlob, zipName);
-        addLog(`ZIP 일괄 다운로드 완료: ${zipName} (${zipEntries.length}개 파일)`, 'success');
-        showToast(`ZIP 일괄 다운로드가 시작되었습니다 (${zipEntries.length}개 파일).`, 'success');
-      } catch (err) {
-        addLog(`ZIP 압축 오류: ${err.message}`, 'error');
-        showToast(`ZIP 생성 중 오류가 발생했습니다: ${err.message}`, 'error');
-      } finally {
-        updateButtonsState();
-      }
-    }
-
     // =========================================================================
-    // 11. Pre-Conversion Review Modal (Interactive Drag/Resize + Word Editor)
+    // 12. Pre-Conversion Review Modal (Interactive Drag/Resize + Retry Page)
     // =========================================================================
     async function openReviewModal(fileId) {
       try {
         const entry = state.files.find(f => f.id === fileId);
-        if (!entry || !entry.pagesData.length) return;
+        if (!entry || !(entry.pagesData || []).some(Boolean)) return;
 
         if (state.review.pdfJsDoc) {
           await state.review.pdfJsDoc.destroy().catch(() => {});
@@ -3165,8 +3321,9 @@
         }
 
         state.review.fileId = fileId;
-        const firstWordPage = entry.pagesData.findIndex(p => p && p.words.length > 0);
-        state.review.pageIdx = firstWordPage >= 0 ? firstWordPage : 0;
+        const firstWordOrErrIdx = entry.pagesData.findIndex(p => p && (p.words.length > 0 || p.error));
+        const firstValidIdx = entry.pagesData.findIndex(Boolean);
+        state.review.pageIdx = firstWordOrErrIdx >= 0 ? firstWordOrErrIdx : Math.max(0, firstValidIdx);
 
         if (!entry.cachedPages && entry.bytes) {
           state.review.pdfJsDoc = await loadPdfJsDocumentSafe(entry.bytes);
@@ -3204,6 +3361,43 @@
       return pageData ? { entry, pageData } : null;
     }
 
+    async function retryCurrentReviewPage() {
+      const ctxInfo = getReviewContext();
+      if (!ctxInfo) return;
+      const { entry, pageData } = ctxInfo;
+      const pageIdx = state.review.pageIdx;
+
+      el.reviewRetryPageBtn.disabled = true;
+      el.reviewRetryPageBtn.textContent = '분석 중...';
+
+      try {
+        const settings = getCurrentSettings();
+        const res = await analyzeOnePageCore(entry, pageIdx, state.review.pdfJsDoc, settings);
+        entry.pagesData[pageIdx] = res.pageData;
+
+        // Recompute entry error count
+        entry._errorPages = entry.pagesData.filter(p => p && p.error).length;
+        if (entry._errorPages === 0 && entry.status === 'error') {
+          entry.status = 'needs_review';
+          entry.errorMsg = '';
+        }
+
+        if (res.status === 'ok') {
+          showToast(`${pageIdx + 1}페이지 재분석 성공! (${res.pageData.words.length}개 단어 추출)`, 'success');
+          addLog(`${entry.name} ${pageIdx + 1}p 재분석 성공 (${res.pageData.words.length}단어)`, 'success');
+        } else if (res.status === 'api_error') {
+          showToast(`재분석 실패: ${res.pageData.errorMsg}`, 'error');
+          addLog(`✖ ${entry.name} ${pageIdx + 1}p 재분석 실패: ${res.pageData.errorMsg}`, 'error');
+        }
+        await renderReviewCurrentPage();
+      } catch (err) {
+        showToast(`재분석 오류: ${err.message}`, 'error');
+      } finally {
+        el.reviewRetryPageBtn.disabled = false;
+        el.reviewRetryPageBtn.textContent = '↻ 이 페이지 다시 분석';
+      }
+    }
+
     async function renderReviewCurrentPage() {
       const ctxInfo = getReviewContext();
       if (!ctxInfo) return;
@@ -3215,22 +3409,36 @@
       el.reviewNextCandidateBtn.disabled = !pageData.candidates || pageData.candidates.length <= 1;
       el.reviewNextCandidateBtn.classList.toggle('opacity-40', el.reviewNextCandidateBtn.disabled);
 
-      // Update per-page hybrid extraction mode badge
-      if (pageData.extractionMode === 'text') {
+      // Update per-page extraction mode badge
+      if (pageData.error) {
+        el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+        el.reviewPageModeBadge.textContent = '✖ API 오류';
+      } else if (pageData.extractionMode === 'text') {
         el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800';
         el.reviewPageModeBadge.textContent = '⚡텍스트 고속';
       } else if (pageData.extractionMode === 'ocr') {
         el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
         el.reviewPageModeBadge.textContent = '🖼스캔 OCR';
+      } else if (pageData.extractionMode === 'blank') {
+        el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
+        el.reviewPageModeBadge.textContent = '빈 페이지 스킵';
       } else {
         el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
-        el.reviewPageModeBadge.textContent = '건너뜀 페이지';
+        el.reviewPageModeBadge.textContent = '범위 외 페이지';
+      }
+
+      // Error alert box inside review pane
+      if (pageData.error) {
+        el.reviewPageErrorBox.classList.remove('hidden');
+        el.reviewPageErrorText.textContent = pageData.errorMsg || 'API 호출 오류가 발생했습니다.';
+      } else {
+        el.reviewPageErrorBox.classList.add('hidden');
       }
 
       renderReviewPagePills(entry);
 
       const containerW = el.reviewStageWrapper.parentElement.clientWidth || 560;
-      const displayW = clampNum(containerW - 36, 300, 580);
+      const displayW = clampNum(containerW - 36, 300, 620);
       const displayH = Math.round(displayW * (pageData.heightPt / pageData.widthPt));
       const dpr = Math.min(2, window.devicePixelRatio || 1);
 
@@ -3335,7 +3543,10 @@
 
       const wasEmptyOrExcluded = pageData.excluded || pageData.words.length === 0;
       pageData.excluded = false;
+      pageData.error = false;
+      pageData.errorMsg = '';
       el.reviewExcludeToggle.checked = false;
+      el.reviewPageErrorBox.classList.add('hidden');
       pageData.words.push({ word, meaning });
 
       if (wasEmptyOrExcluded && (!pageData.candidates || pageData.candidates.length === 0)) {
@@ -3377,20 +3588,25 @@
       entry.pagesData.forEach((p, idx) => {
         if (!p) return;
         const active = idx === state.review.pageIdx;
-        const dot = p.excluded || p.words.length === 0
-          ? 'bg-slate-300'
-          : p.spaceWarning
-            ? 'bg-amber-500'
-            : 'bg-emerald-500';
-        const modeIcon = p.extractionMode === 'text' ? '⚡' : p.extractionMode === 'ocr' ? '🖼' : '';
+        const dot = p.error
+          ? 'bg-rose-500'
+          : p.excluded || p.words.length === 0
+            ? 'bg-slate-300'
+            : p.spaceWarning
+              ? 'bg-amber-500'
+              : 'bg-emerald-500';
+        const modeIcon = p.error ? '✖' : p.extractionMode === 'text' ? '⚡' : p.extractionMode === 'ocr' ? '🖼' : '';
+        const label = p.error ? '오류' : p.excluded ? '제외' : p.words.length;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shrink-0 cursor-pointer ${
           active
             ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-            : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+            : p.error
+              ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+              : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
         }`;
-        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : dot}"></span><span>${modeIcon}${idx + 1}p (${p.excluded ? '제외' : p.words.length})</span>`;
+        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : dot}"></span><span>${modeIcon}${idx + 1}p (${label})</span>`;
         btn.addEventListener('click', () => {
           state.review.pageIdx = idx;
           renderReviewCurrentPage();
@@ -3405,15 +3621,17 @@
       const { pageData } = ctxInfo;
 
       const activeWords = pageData.words.filter(w => (w.word || '').trim() || (w.meaning || '').trim());
-      const showBox = !pageData.excluded && activeWords.length > 0;
+      const showBox = !pageData.excluded && !pageData.error && activeWords.length > 0;
 
       el.reviewSpaceWarning.classList.toggle('hidden', !(showBox && pageData.spaceWarning));
       el.reviewBoxOverlay.classList.toggle('hidden', !showBox);
 
       if (!showBox) {
-        el.reviewBoxCoords.textContent = pageData.excluded
-          ? '이 페이지는 메모 삽입에서 제외됨 (원본 그대로 유지)'
-          : '단어를 추가하면 탐지된 빈 공간에 자동 배치됩니다.';
+        el.reviewBoxCoords.textContent = pageData.error
+          ? 'API 오류 페이지 — 우측에서 재분석하거나 단어를 직접 추가할 수 있습니다.'
+          : pageData.excluded
+            ? '이 페이지는 메모 삽입에서 제외됨 (원본 그대로 유지)'
+            : '단어를 추가하면 탐지된 빈 공간에 자동 배치됩니다.';
         el.reviewLayoutHint.textContent = '-';
         return;
       }
@@ -3467,8 +3685,8 @@
       if (pageData.words.length === 0) {
         el.reviewWordsList.innerHTML = `
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-6 text-center space-y-1.5">
-            <p class="text-sm font-semibold text-slate-600">등록된 단어가 없습니다.</p>
-            <p class="text-xs text-slate-400">위 '새 영단어 / 한글 뜻' 입력창에 입력 후 '+ 추가' 또는 Enter를 눌러 단어를 추가해 보세요.</p>
+            <p class="text-sm font-semibold text-slate-600">${pageData.error ? 'API 오류로 단어를 불러오지 못했습니다.' : '등록된 단어가 없습니다.'}</p>
+            <p class="text-xs text-slate-400">위 '새 영단어 / 한글 뜻' 입력창에서 직접 단어를 추가하거나 ${pageData.error ? '[이 페이지 다시 분석]을 눌러주세요.' : 'Enter로 추가해 보세요.'}</p>
           </div>
         `;
         return;
@@ -3638,7 +3856,7 @@
         const dx = (e.clientX - startX) / sw;
         const dy = (e.clientY - startY) / sh;
 
-        const minW = 0.10;
+        const minW = 0.09;
         const minH = 0.036;
         let { nx, ny, nw, nh } = origBox;
 
@@ -3667,7 +3885,7 @@
     }
 
     // =========================================================================
-    // 12. Converted Final PDF Preview Modal (Renders actual generated PDF bytes)
+    // 13. Converted Final PDF Preview Modal
     // =========================================================================
     async function openFinalPreviewModal(fileId) {
       try {
@@ -3716,7 +3934,7 @@
       el.previewNextBtn.disabled = idx >= total - 1;
 
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const targetW = clampNum(window.innerWidth - 72, 300, 720);
+      const targetW = clampNum(window.innerWidth - 72, 300, 760);
 
       if (state.preview.pdfJsDoc) {
         const page = await state.preview.pdfJsDoc.getPage(idx + 1);
@@ -3733,8 +3951,8 @@
         ctx.fillRect(0, 0, vp.width, vp.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
       } else {
-        // Fallback composite render if PDF.js is unavailable
         const pData = entry.pagesData[idx];
+        if (!pData) return;
         const targetH = Math.round(targetW * (pData.heightPt / pData.widthPt));
         el.previewPdfCanvas.width = Math.round(targetW * dpr);
         el.previewPdfCanvas.height = Math.round(targetH * dpr);
@@ -3749,7 +3967,9 @@
         const baseImg = await loadImageFromDataUrl(pData.pageImageDataUrl);
         ctx.drawImage(baseImg, 0, 0, targetW, targetH);
 
-        const cleanWords = pData.excluded ? [] : pData.words.filter(w => (w.word || '').trim() && (w.meaning || '').trim());
+        const cleanWords = (pData.excluded || pData.error)
+          ? []
+          : pData.words.filter(w => (w.word || '').trim() && (w.meaning || '').trim());
         if (cleanWords.length > 0) {
           const hintCanvas = document.createElement('canvas');
           drawVocabMemoOnCanvas(
@@ -3775,7 +3995,7 @@
     }
 
     // =========================================================================
-    // 13. Event Listeners & Initialization
+    // 14. Event Listeners & App Initialization
     // =========================================================================
     function syncHeaderBadges() {
       const m = getActiveModelName();
@@ -3783,7 +4003,7 @@
       el.headerModelBadge.textContent = m;
       el.headerConcurrencyBadge.textContent = `${c}개 병렬`;
       const hasKey = Boolean(getActiveApiKey());
-      el.apiStatusDot.className = `w-2 h-2 rounded-full ${hasKey ? 'bg-emerald-400' : 'bg-slate-400'}`;
+      el.apiStatusDot.className = `w-2 h-2 rounded-full ${hasKey ? 'bg-emerald-400' : 'bg-amber-400'}`;
     }
 
     function initApp() {
@@ -3791,18 +4011,26 @@
         const savedKey = localStorage.getItem(STORAGE_KEY_API);
         if (savedKey) el.apiKeyInput.value = savedKey;
         const savedModel = localStorage.getItem(STORAGE_KEY_MODEL);
-        if (savedModel && Array.from(el.modelSelect.options).some(o => o.value === savedModel)) {
+        if (savedModel && ALLOWED_MODELS.includes(savedModel)) {
           el.modelSelect.value = savedModel;
+        } else {
+          el.modelSelect.value = DEFAULT_MODEL;
         }
       } catch (_) {}
       syncHeaderBadges();
 
-      // API Key & Model Modal
+      // Error Banner Controls
+      el.bannerOpenApiBtn.addEventListener('click', () => el.apiModal.classList.remove('hidden'));
+      el.bannerDismissBtn.addEventListener('click', hideApiErrorBanner);
+
+      // API Key, Model & Test Modal
       el.openApiModalBtn.addEventListener('click', () => el.apiModal.classList.remove('hidden'));
       el.closeApiModalBtn.addEventListener('click', () => el.apiModal.classList.add('hidden'));
+      el.testApiBtn.addEventListener('click', runApiConnectionTest);
+
       el.saveApiKeyBtn.addEventListener('click', () => {
         const k = el.apiKeyInput.value.trim();
-        const m = el.modelSelect.value;
+        const m = getActiveModelName();
         try {
           if (k) localStorage.setItem(STORAGE_KEY_API, k);
           else localStorage.removeItem(STORAGE_KEY_API);
@@ -3812,12 +4040,16 @@
         el.apiModal.classList.add('hidden');
         showToast(`설정 저장 완료 (모델: ${m})`, 'success');
       });
+
       el.clearApiKeyBtn.addEventListener('click', () => {
         el.apiKeyInput.value = '';
         try { localStorage.removeItem(STORAGE_KEY_API); } catch (_) {}
         syncHeaderBadges();
+        el.apiTestResult.className = 'text-xs text-slate-500';
+        el.apiTestResult.textContent = 'API 키가 초기화되었습니다.';
         showToast('저장된 API 키를 초기화했습니다.', 'info');
       });
+
       el.concurrencySelect.addEventListener('change', syncHeaderBadges);
 
       // Sample PDF generator
@@ -3903,7 +4135,7 @@
       el.selectAllCheckbox.addEventListener('change', () => {
         const checked = el.selectAllCheckbox.checked;
         getFilteredSourceFiles().forEach(f => {
-          if (f.status !== 'error') f.selected = checked;
+          if (f.status !== 'load_error') f.selected = checked;
         });
         renderSourceList();
         updateButtonsState();
@@ -3915,6 +4147,7 @@
         state.directoryLabel = '';
         state.filterQuery = '';
         el.directoryInput.value = '';
+        hideApiErrorBanner();
         updateDirectoryBadge();
         renderSourceList();
         renderConvertedList();
@@ -3931,7 +4164,7 @@
 
       el.batchConvertBtn.addEventListener('click', () => {
         const targets = state.files.filter(
-          f => f.selected && f.pagesData && f.pagesData.length > 0 && f.status !== 'error'
+          f => f.selected && (f.pagesData || []).some(Boolean) && f.status !== 'load_error'
         );
         runBatchConvert(targets).catch(err => {
           addLog(`일괄 변환 예외: ${err.message}`, 'error');
@@ -3984,7 +4217,8 @@
       el.boxStyleSelect.addEventListener('change', (e) => syncBoxStyle(e.target.value));
       el.reviewStyleSelect.addEventListener('change', (e) => syncBoxStyle(e.target.value));
 
-      // Review Modal Fine Font Size Controls
+      // Review Modal Controls
+      el.reviewRetryPageBtn.addEventListener('click', retryCurrentReviewPage);
       el.reviewFontSlider.addEventListener('input', (e) => applyFontSizeToReviewPage(parseFloat(e.target.value)));
       el.reviewFontDecBtn.addEventListener('click', () => {
         const ctxInfo = getReviewContext();
@@ -4060,7 +4294,7 @@
       el.reviewSaveBtn.addEventListener('click', async () => {
         const ctxInfo = getReviewContext();
         if (ctxInfo) {
-          ctxInfo.entry.status = 'reviewed';
+          ctxInfo.entry.status = ctxInfo.entry._errorPages > 0 ? 'error' : 'reviewed';
           addLog(`검수 완료 저장: ${ctxInfo.entry.name}`, 'success');
           showToast(`'${ctxInfo.entry.name}' 검수가 저장되었습니다.`, 'success');
         }
@@ -4111,7 +4345,7 @@
       renderSourceList();
       renderConvertedList();
       updateButtonsState();
-      addLog('초고속 엔진 준비 완료 — 폴더를 선택하거나 샘플 문제집 PDF 자동 생성 버튼을 눌러주세요.');
+      addLog('초고속 엔진 준비 완료 — 우측 상단 [API 키 · 모델 설정]에서 연결 테스트 후 시작하세요.');
     }
 
     if (document.readyState === 'loading') {
