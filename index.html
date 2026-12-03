@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>초등 영작 문제집 단어 메모 자동 삽입기</title>
+  <title>초등 영작 문제집 단어 메모 자동 삽입기 (초고속 에디션)</title>
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Google Fonts: Noto Sans KR & Inter -->
@@ -19,7 +19,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 
   <style>
-    /* Fallback base styles so layout stays crisp even if Tailwind CDN is slow */
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -28,7 +27,6 @@
       color: #1e293b;
     }
 
-    /* Clean thin scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -40,9 +38,9 @@
       touch-action: none;
       user-select: none;
       cursor: move;
-      border: 2px solid rgba(79, 70, 229, 0.85);
+      border: 2px solid rgba(79, 70, 229, 0.88);
       border-radius: 6px;
-      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.18);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.2);
       z-index: 15;
     }
     .vocab-resize-se {
@@ -83,37 +81,37 @@
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">초등 영작 문제집 단어 메모 자동 삽입기</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">원본 규격 100% 유지</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">⚡ 초고속 에디션</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">원본 규격 100% 유지</span>
           </div>
-          <p class="text-xs text-slate-500 truncate">원본 페이지 크기 변경 없이 빈 여백을 찾아 컴팩트 단어 메모를 검수 후 일괄 삽입합니다.</p>
+          <p class="text-xs text-slate-500 truncate">병렬 동시 분석 · 텍스트 추출 우선 하이브리드 · 페이지 범위 지정으로 대용량 문제집을 초고속 처리합니다.</p>
         </div>
       </div>
 
-      <!-- Step Indicator + API Toggle -->
+      <!-- API Key Modal Button + Model Indicator -->
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="hidden xl:flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-          <span class="text-indigo-700">1. 폴더·샘플 불러오기</span>
-          <span class="text-slate-300">→</span>
-          <span class="text-indigo-700">2. 어휘 분석 &amp; 검수</span>
-          <span class="text-slate-300">→</span>
-          <span class="text-emerald-700">3. 일괄 변환 &amp; 다운로드</span>
+        <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+          <span id="header-model-badge" class="text-indigo-700 font-bold">gemini-2.5-flash</span>
+          <span class="text-slate-300">|</span>
+          <span id="header-concurrency-badge" class="text-amber-700 font-bold">4개 병렬</span>
         </div>
 
         <button
-          id="toggle-api-btn"
+          id="open-api-modal-btn"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
         >
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
           </svg>
-          <span>Gemini API 설정</span>
+          <span>API 키 · 모델 설정</span>
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
         </button>
       </div>
     </div>
@@ -122,29 +120,13 @@
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4 flex flex-col">
 
-    <!-- Step Indicator (Compact for mobile/tablet) -->
-    <div class="grid grid-cols-3 gap-2 xl:hidden">
-      <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
-        <span class="w-5 h-5 rounded-md bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
-        <span class="text-xs font-semibold text-slate-700 truncate">폴더·샘플 불러오기</span>
-      </div>
-      <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
-        <span class="w-5 h-5 rounded-md bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
-        <span class="text-xs font-semibold text-slate-700 truncate">어휘 분석 &amp; 검수</span>
-      </div>
-      <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2">
-        <span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
-        <span class="text-xs font-semibold text-slate-700 truncate">일괄 변환 &amp; 저장</span>
-      </div>
-    </div>
-
-    <!-- TOP CARD: Directory Input Bar + Sample Button + Settings -->
+    <!-- TOP CARD: Directory Bar + Sample PDF Generator + High-Speed Settings -->
     <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 space-y-4">
 
-      <!-- Row 1: Directory Bar & Prominent Sample PDF Generator -->
+      <!-- Row 1: Directory Input & Action Buttons -->
       <div id="directory-drop-zone" class="rounded-2xl border-2 border-dashed border-slate-200 hover:border-indigo-300 bg-slate-50/80 p-3.5 transition-colors space-y-2.5">
         <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
-          <!-- Directory Input Box -->
+          <!-- Directory / Filter Input Box -->
           <div class="relative flex-1">
             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -154,7 +136,7 @@
             <input
               id="directory-input"
               type="text"
-              placeholder="폴더를 선택하거나 여기로 폴더·PDF를 끌어다 놓으세요 (목록 불러온 뒤 파일명 필터 가능)"
+              placeholder="폴더를 선택하거나 여기로 폴더·PDF를 끌어다 놓으세요 (목록 로드 후 파일명 검색 가능)"
               class="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-24 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <span id="directory-badge" class="hidden absolute inset-y-0 right-2.5 my-auto h-6 inline-flex items-center px-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
@@ -162,11 +144,11 @@
             </span>
           </div>
 
-          <!-- Hidden Inputs -->
+          <!-- Hidden File Inputs -->
           <input id="folder-input" type="file" webkitdirectory directory multiple class="hidden" />
           <input id="pdf-files-input" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
 
-          <!-- Action Buttons -->
+          <!-- Loader Buttons -->
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button
               id="select-folder-btn"
@@ -194,7 +176,7 @@
               id="generate-sample-btn"
               type="button"
               class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
-              title="실제 초등 영작 문제집 형태의 2권(각 2페이지) 샘플 PDF를 즉시 생성해 테스트합니다."
+              title="실제 초등 영작 문제집 형태의 2권(각 2페이지) 샘플 PDF를 즉시 생성합니다."
             >
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
@@ -204,45 +186,18 @@
           </div>
         </div>
 
-        <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span><strong>폴더 선택</strong> 버튼이나 <strong>폴더 드래그 앤 드롭</strong>으로 여러 PDF를 좌하단에 일괄 로드하거나, <strong>샘플 문제집 PDF 자동 생성</strong>으로 바로 전체 기능을 체험해 보세요.</span>
+        <p class="text-[11px] text-slate-500 flex items-center gap-1.5 flex-wrap">
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]">⚡ 하이브리드 엔진</span>
+          <span>텍스트형 PDF는 <strong>문자만 경량 추출(100배 고속)</strong>해 전송하고, 스캔본 PDF만 자동으로 저용량 OCR 이미지로 분석합니다.</span>
         </p>
       </div>
 
-      <!-- Optional Collapsible Gemini API Key Panel -->
-      <div id="api-key-panel" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs text-slate-600">
-            <strong class="text-slate-800">Gemini API 키 (선택 입력):</strong>
-            미리보기 환경에서는 비워두어도 자동 연동됩니다. API 연결이 제한된 오프라인 환경에서도 내장 어휘 분석 엔진으로 안전하게 작동합니다.
-          </p>
-          <span id="api-key-status" class="hidden text-xs font-semibold text-emerald-600">키 저장됨</span>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            id="api-key-input"
-            type="password"
-            autocomplete="off"
-            placeholder="AIza... (비워두면 기본 연동 사용)"
-            class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <div class="flex gap-2">
-            <button id="save-api-key-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">저장</button>
-            <button id="clear-api-key-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-600 text-xs font-medium cursor-pointer">초기화</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Row 2: Settings Bar -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-10 gap-3 items-end">
+      <!-- Row 2: Workbook & High-Speed Execution Settings -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <!-- Target Grade -->
         <div class="lg:col-span-2">
           <label for="grade-select" class="block text-xs font-semibold text-slate-600 mb-1">대상 학년</label>
-          <select id="grade-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="초등 1학년">초등 1학년</option>
-            <option value="초등 2학년">초등 2학년</option>
+          <select id="grade-select" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="초등 3학년">초등 3학년</option>
             <option value="초등 4학년" selected>초등 4학년</option>
             <option value="초등 5학년">초등 5학년</option>
@@ -251,80 +206,108 @@
           </select>
         </div>
 
+        <!-- Max Words -->
         <div class="lg:col-span-2">
-          <label for="max-words-select" class="block text-xs font-semibold text-slate-600 mb-1">페이지당 최대 단어 수</label>
-          <select id="max-words-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label for="max-words-select" class="block text-xs font-semibold text-slate-600 mb-1">페이지당 최대 단어</label>
+          <select id="max-words-select" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="4">최대 4개</option>
-            <option value="6">최대 6개</option>
-            <option value="8" selected>최대 8개 (기본)</option>
+            <option value="6" selected>최대 6개 (추천)</option>
+            <option value="8">최대 8개</option>
             <option value="10">최대 10개</option>
             <option value="12">최대 12개</option>
           </select>
         </div>
 
+        <!-- Concurrency Pool Size -->
         <div class="lg:col-span-2">
-          <label for="font-size-select" class="block text-xs font-semibold text-slate-600 mb-1">글자 크기 (5.0~12.0pt)</label>
+          <label for="concurrency-select" class="block text-xs font-bold text-amber-800 mb-1">⚡ 동시 병렬 처리</label>
+          <select id="concurrency-select" class="w-full rounded-xl border border-amber-300 bg-amber-50/60 px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="1">1개 순차 (무료키 안전)</option>
+            <option value="3">3개 병렬</option>
+            <option value="4" selected>4개 병렬 (추천)</option>
+            <option value="5">5개 병렬 (초고속)</option>
+          </select>
+        </div>
+
+        <!-- Global Page Range -->
+        <div class="lg:col-span-2">
+          <label for="global-range-input" class="block text-xs font-bold text-indigo-800 mb-1">📄 전역 페이지 범위</label>
+          <input
+            id="global-range-input"
+            type="text"
+            placeholder="전체 (예: 2-10, 15)"
+            class="w-full rounded-xl border border-indigo-200 bg-indigo-50/30 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <!-- Font Size (5.0pt ~ 12.0pt) -->
+        <div class="lg:col-span-2">
+          <label for="font-size-select" class="block text-xs font-semibold text-slate-600 mb-1">글자 크기 (5~12pt)</label>
           <div class="flex items-center gap-1">
             <button
               id="global-font-dec-btn"
               type="button"
               title="0.5pt 작게"
-              class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold leading-none transition cursor-pointer shrink-0"
+              class="px-2 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold leading-none transition cursor-pointer shrink-0"
             >−</button>
-            <select id="font-size-select" class="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="5.0">5.0pt (초미니)</option>
-              <option value="5.5">5.5pt (초미니+)</option>
-              <option value="6.0">6.0pt (아주 작게)</option>
-              <option value="6.5">6.5pt (매우 작게)</option>
-              <option value="7.0">7.0pt (작게)</option>
-              <option value="7.5" selected>7.5pt (작게 · 추천)</option>
-              <option value="8.0">8.0pt (약간 작게)</option>
+            <select id="font-size-select" class="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-1.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="5.0">5.0pt</option>
+              <option value="5.5">5.5pt</option>
+              <option value="6.0">6.0pt</option>
+              <option value="6.5">6.5pt</option>
+              <option value="7.0">7.0pt</option>
+              <option value="7.5" selected>7.5pt (추천)</option>
+              <option value="8.0">8.0pt</option>
               <option value="8.5">8.5pt (보통)</option>
-              <option value="9.0">9.0pt (약간 크게)</option>
-              <option value="9.5">9.5pt (크게)</option>
-              <option value="10.0">10.0pt (더 크게)</option>
-              <option value="10.5">10.5pt (크게+)</option>
-              <option value="11.0">11.0pt (매우 크게)</option>
-              <option value="11.5">11.5pt (매우 크게+)</option>
-              <option value="12.0">12.0pt (특대)</option>
+              <option value="9.0">9.0pt</option>
+              <option value="9.5">9.5pt</option>
+              <option value="10.0">10.0pt</option>
+              <option value="10.5">10.5pt</option>
+              <option value="11.0">11.0pt</option>
+              <option value="11.5">11.5pt</option>
+              <option value="12.0">12.0pt</option>
             </select>
             <button
               id="global-font-inc-btn"
               type="button"
               title="0.5pt 크게"
-              class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold leading-none transition cursor-pointer shrink-0"
+              class="px-2 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold leading-none transition cursor-pointer shrink-0"
             >+</button>
           </div>
         </div>
 
+        <!-- Box Style -->
         <div class="lg:col-span-2">
           <label for="box-style-select" class="block text-xs font-semibold text-slate-600 mb-1">힌트창 스타일</label>
-          <select id="box-style-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="bordered" selected>테두리형 (깔끔한 박스)</option>
-            <option value="minimal">미니멀 텍스트형 (투명 배경)</option>
+          <select id="box-style-select" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="bordered" selected>깔끔 테두리형</option>
+            <option value="minimal">미니멀 텍스트형</option>
           </select>
-        </div>
-
-        <div class="lg:col-span-2">
-          <label for="exclude-words-input" class="block text-xs font-semibold text-slate-600 mb-1">제외할 단어 (선택)</label>
-          <input
-            id="exclude-words-input"
-            type="text"
-            placeholder="예: school, happy"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
         </div>
       </div>
 
-      <!-- Global Progress Banner -->
+      <!-- Optional Exclude Words Row -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-0.5">
+        <label for="exclude-words-input" class="text-xs font-semibold text-slate-600 shrink-0">제외할 단어 (선택):</label>
+        <input
+          id="exclude-words-input"
+          type="text"
+          placeholder="이미 학습해서 힌트창에서 뺄 영단어를 쉼표로 입력 (예: school, happy, summer)"
+          class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+
+      <!-- Live High-Speed Worker Pool Progress Banner -->
       <div id="global-progress-wrap" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0"></span>
-            <p id="global-progress-text" class="text-xs sm:text-sm font-semibold text-indigo-950 truncate">작업 진행 중...</p>
+            <p id="global-progress-text" class="text-xs sm:text-sm font-semibold text-indigo-950 truncate">초고속 병렬 분석 중...</p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span id="global-progress-pct" class="text-xs font-bold text-indigo-700">0%</span>
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <span id="live-worker-badge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">워커 0/4 활성</span>
+            <span id="live-speed-badge" class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-700 text-[11px] font-bold tabular-nums">0.0초 · 0.0p/s</span>
+            <span id="global-progress-pct" class="text-xs font-bold text-indigo-700 tabular-nums">0%</span>
             <button
               id="cancel-task-btn"
               type="button"
@@ -335,7 +318,7 @@
           </div>
         </div>
         <div class="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-          <div id="global-progress-fill" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          <div id="global-progress-fill" class="h-full bg-indigo-600 rounded-full transition-all duration-200" style="width: 0%"></div>
         </div>
       </div>
     </section>
@@ -401,7 +384,7 @@
         <div class="px-4 py-3.5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2.5 min-h-[88px]">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <h2 class="text-sm font-bold text-slate-900">변환된 PDF 목록</h2>
+            <h2 class="text-sm font-bold text-slate-900">변환 완료 PDF 목록</h2>
             <span id="converted-count-badge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">0</span>
           </div>
 
@@ -433,13 +416,62 @@
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
           <span class="text-xs font-bold text-slate-700 shrink-0">실시간 작업 로그</span>
-          <span id="latest-log-summary" class="text-xs text-slate-500 truncate">준비 완료 — 폴더를 선택하거나 '샘플 문제집 PDF 자동 생성' 버튼을 눌러 시작하세요.</span>
+          <span id="latest-log-summary" class="text-xs text-slate-500 truncate">초고속 엔진 준비 완료 — 폴더를 선택하거나 '샘플 문제집 PDF 자동 생성'을 눌러 시작하세요.</span>
         </div>
         <span id="toggle-log-label" class="text-[11px] font-semibold text-indigo-600 shrink-0">펼치기 ▼</span>
       </button>
-      <div id="activity-log-body" class="hidden border-t border-slate-100 bg-slate-900 text-slate-200 font-mono text-[11px] p-3 max-h-40 overflow-y-auto space-y-1"></div>
+      <div id="activity-log-body" class="hidden border-t border-slate-100 bg-slate-900 text-slate-200 font-mono text-[11px] p-3 max-h-44 overflow-y-auto space-y-1"></div>
     </section>
   </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 0: Gemini API Key & Model Configuration Modal                    -->
+  <!-- ===================================================================== -->
+  <div id="api-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center text-xs font-bold">AI</span>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">Gemini API 키 · 고속 모델 설정</h3>
+        </div>
+        <button id="close-api-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="api-key-input" class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key (`localStorage` 안전 저장)</label>
+          <input
+            id="api-key-input"
+            type="password"
+            autocomplete="off"
+            placeholder="AIzaSy... (미리보기 환경은 비워두어도 자동 연동)"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+            입력한 키는 외부 서버가 아닌 현재 사용자 브라우저에만 저장됩니다. 무료 API 키 사용 시 병렬 수를 <strong>1개 순차</strong>로 설정하면 429 제한 없이 안정적입니다.
+          </p>
+        </div>
+
+        <div>
+          <label for="model-select" class="block text-xs font-bold text-slate-700 mb-1">AI 분석 모델 선택</label>
+          <select id="model-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (기본 · 정확도+속도 균형)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (경량 · 최단 지연시간)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (호환성 우수)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <button id="clear-api-key-btn" type="button" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-600 cursor-pointer">키 초기화</button>
+        <button id="save-api-key-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer">설정 저장</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL 1: Pre-Conversion Vocabulary & Blank-Space Review Workspace      -->
@@ -456,8 +488,11 @@
             </svg>
           </div>
           <div class="min-w-0">
-            <h3 id="review-file-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">사전 검수 워크스페이스</h3>
-            <p id="review-file-subtitle" class="text-xs text-slate-500">단어 뜻 수정과 빈 여백 박스 위치·크기 조정이 실시간 반영됩니다.</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="review-file-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">사전 검수 워크스페이스</h3>
+              <span id="review-page-mode-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">⚡텍스트 고속</span>
+            </div>
+            <p id="review-file-subtitle" class="text-xs text-slate-500">단어 추가·수정 및 빈 여백 박스 위치·크기 조정이 실시간 반영됩니다.</p>
           </div>
         </div>
         <button id="close-review-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer" aria-label="닫기">
@@ -472,20 +507,17 @@
 
         <!-- Left Pane (7 cols): Interactive Page Preview -->
         <div class="lg:col-span-7 bg-slate-100 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col overflow-hidden min-h-[340px]">
-          <!-- Quick Toolbar -->
           <div class="px-3.5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <!-- Page Prev / Next -->
             <div class="flex items-center gap-1.5">
               <button id="review-prev-page" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold cursor-pointer">이전 페이지</button>
               <span id="review-page-indicator" class="text-xs font-bold text-slate-800 px-1.5">1 / 1</span>
               <button id="review-next-page" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold cursor-pointer">다음 페이지</button>
             </div>
 
-            <!-- Box Placement & Quick Font/Style Controls -->
             <div class="flex items-center gap-1.5 flex-wrap">
               <select id="review-style-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer" title="힌트창 스타일">
-                <option value="bordered" selected>테두리형</option>
-                <option value="minimal">미니멀</option>
+                <option value="bordered" selected>깔끔 테두리형</option>
+                <option value="minimal">미니멀 텍스트형</option>
               </select>
               <button id="review-autofit-btn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition cursor-pointer">크기 자동 맞춤</button>
               <button id="review-redetect-btn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer">빈 공간 재탐지</button>
@@ -493,7 +525,7 @@
             </div>
           </div>
 
-          <!-- Page Quick Navigation Pills -->
+          <!-- Page Navigation Pills -->
           <div id="review-page-pills" class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto shrink-0"></div>
 
           <!-- Tight Space Warning Banner -->
@@ -524,7 +556,6 @@
 
         <!-- Right Pane (5 cols): Editable Vocabulary List & Fine Font Controls -->
         <div class="lg:col-span-5 bg-white flex flex-col overflow-hidden min-h-0">
-          <!-- Panel Header + Exclude Toggle + Reset -->
           <div class="px-4 py-3 border-b border-slate-200 space-y-2 bg-slate-50/70 shrink-0">
             <div class="flex items-center justify-between gap-2">
               <div>
@@ -551,12 +582,11 @@
                 id="review-reset-words-btn"
                 type="button"
                 class="text-[11px] font-semibold text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 px-2 py-0.5 rounded-lg transition cursor-pointer"
-                title="이 페이지의 단어 목록을 AI 초기 분석 결과로 복구합니다."
               >↺ 초기 분석 결과로 되돌리기</button>
             </div>
           </div>
 
-          <!-- Fine-Grained Font Size Controller (5.0pt ~ 12.0pt, step 0.5) -->
+          <!-- Fine-Grained Font Size Controller (5.0pt ~ 12.0pt) -->
           <div class="px-4 py-2.5 border-b border-slate-200 bg-indigo-50/40 space-y-2 shrink-0">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
@@ -567,32 +597,13 @@
                 id="review-apply-font-all-btn"
                 type="button"
                 class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition cursor-pointer"
-                title="현재 선택한 글자 크기를 이 PDF의 모든 페이지에 일괄 적용합니다."
               >이 크기를 파일 전체 페이지에 적용</button>
             </div>
 
             <div class="flex items-center gap-2">
-              <button
-                id="review-font-dec-btn"
-                type="button"
-                class="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer"
-                title="0.5pt 작게"
-              >−</button>
-              <input
-                id="review-font-slider"
-                type="range"
-                min="5.0"
-                max="12.0"
-                step="0.5"
-                value="7.5"
-                class="flex-1 accent-indigo-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
-              />
-              <button
-                id="review-font-inc-btn"
-                type="button"
-                class="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer"
-                title="0.5pt 크게"
-              >+</button>
+              <button id="review-font-dec-btn" type="button" class="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer">−</button>
+              <input id="review-font-slider" type="range" min="5.0" max="12.0" step="0.5" value="7.5" class="flex-1 accent-indigo-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg" />
+              <button id="review-font-inc-btn" type="button" class="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer">+</button>
             </div>
 
             <div id="review-font-quick-btns" class="flex items-center gap-1 flex-wrap">
@@ -697,17 +708,17 @@
 
   <script>
     // =========================================================================
-    // 1. Constants, Font Presets & Application State
+    // 1. Constants, Font Metrics & Application State
     // =========================================================================
-    const GEMINI_MODEL = 'gemini-3-flash-preview';
-    const STORAGE_KEY_API = 'vocab_memo_inserter_api_key_v2';
+    const STORAGE_KEY_API = 'gemini_api_key';
+    const STORAGE_KEY_MODEL = 'vocab_memo_gemini_model';
     const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const KOREAN_FONT_STACK = '"Noto Sans KR", "Inter", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
 
-    // Numeric Font Size Configuration (5.0pt ~ 12.0pt, 0.5pt increments)
     const MIN_FONT_PT = 5.0;
     const MAX_FONT_PT = 12.0;
     const DEFAULT_FONT_PT = 7.5;
+    const MIN_ENGLISH_CHARS_FOR_TEXT_MODE = 25;
 
     function normalizeFontPt(val) {
       const num = parseFloat(val);
@@ -727,7 +738,7 @@
       return { body, title, lineMult, padX, padBottom, headerH, colGap };
     }
 
-    // Built-in Elementary/Middle Vocabulary Dictionary (used only as graceful fallback if Gemini API is unavailable)
+    // Built-in Elementary/Middle Vocabulary Dictionary (graceful fallback if API key is missing/offline)
     const FALLBACK_VOCAB_DICT = {
       itinerary: { meaning: '여행 일정표' },
       destination: { meaning: '목적지, 여행지' },
@@ -806,10 +817,15 @@
 
     const el = {
       toastContainer: document.getElementById('toast-container'),
-      toggleApiBtn: document.getElementById('toggle-api-btn'),
-      apiKeyPanel: document.getElementById('api-key-panel'),
+      headerModelBadge: document.getElementById('header-model-badge'),
+      headerConcurrencyBadge: document.getElementById('header-concurrency-badge'),
+      openApiModalBtn: document.getElementById('open-api-modal-btn'),
+      apiStatusDot: document.getElementById('api-status-dot'),
+
+      apiModal: document.getElementById('api-modal'),
+      closeApiModalBtn: document.getElementById('close-api-modal-btn'),
       apiKeyInput: document.getElementById('api-key-input'),
-      apiKeyStatus: document.getElementById('api-key-status'),
+      modelSelect: document.getElementById('model-select'),
       saveApiKeyBtn: document.getElementById('save-api-key-btn'),
       clearApiKeyBtn: document.getElementById('clear-api-key-btn'),
 
@@ -824,6 +840,8 @@
 
       gradeSelect: document.getElementById('grade-select'),
       maxWordsSelect: document.getElementById('max-words-select'),
+      concurrencySelect: document.getElementById('concurrency-select'),
+      globalRangeInput: document.getElementById('global-range-input'),
       fontSizeSelect: document.getElementById('font-size-select'),
       globalFontDecBtn: document.getElementById('global-font-dec-btn'),
       globalFontIncBtn: document.getElementById('global-font-inc-btn'),
@@ -832,6 +850,8 @@
 
       globalProgressWrap: document.getElementById('global-progress-wrap'),
       globalProgressText: document.getElementById('global-progress-text'),
+      liveWorkerBadge: document.getElementById('live-worker-badge'),
+      liveSpeedBadge: document.getElementById('live-speed-badge'),
       globalProgressPct: document.getElementById('global-progress-pct'),
       globalProgressFill: document.getElementById('global-progress-fill'),
       cancelTaskBtn: document.getElementById('cancel-task-btn'),
@@ -856,6 +876,7 @@
       // Review Modal
       reviewModal: document.getElementById('review-modal'),
       reviewFileTitle: document.getElementById('review-file-title'),
+      reviewPageModeBadge: document.getElementById('review-page-mode-badge'),
       reviewFileSubtitle: document.getElementById('review-file-subtitle'),
       closeReviewBtn: document.getElementById('close-review-btn'),
       reviewPrevPage: document.getElementById('review-prev-page'),
@@ -903,7 +924,7 @@
     };
 
     // =========================================================================
-    // 2. Utility Helpers, Logging & Toast Notifications
+    // 2. Utility Helpers, Page Range Parser, Logging & Toasts
     // =========================================================================
     function clampNum(v, min, max) {
       return Math.max(min, Math.min(max, v));
@@ -934,10 +955,45 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
     }
 
+    /**
+     * Parses human page range strings like "2-10, 15" or "1~5" into 0-based page index Set.
+     * Returns null when empty or "전체" (meaning all pages).
+     */
+    function parsePageRangeSet(rangeStr, totalPages) {
+      const clean = String(rangeStr || '').trim();
+      if (!clean || clean === '전체' || clean.toLowerCase() === 'all') {
+        return null;
+      }
+      const selected = new Set();
+      const parts = clean.split(/[,;\s]+/).filter(Boolean);
+      for (const part of parts) {
+        const rangeMatch = part.match(/^(\d+)\s*[-~]\s*(\d+)$/);
+        if (rangeMatch) {
+          let start = parseInt(rangeMatch[1], 10);
+          let end = parseInt(rangeMatch[2], 10);
+          if (start > end) [start, end] = [end, start];
+          for (let p = Math.max(1, start); p <= Math.min(totalPages, end); p++) {
+            selected.add(p - 1);
+          }
+        } else if (/^\d+$/.test(part)) {
+          const p = parseInt(part, 10);
+          if (p >= 1 && p <= totalPages) {
+            selected.add(p - 1);
+          }
+        }
+      }
+      return selected;
+    }
+
+    function countEnglishChars(text) {
+      const matches = String(text || '').match(/[A-Za-z]/g);
+      return matches ? matches.length : 0;
+    }
+
     function addLog(message, level = 'info') {
       const stamp = nowTimeString();
       state.logs.push({ stamp, message, level });
-      if (state.logs.length > 150) state.logs.shift();
+      if (state.logs.length > 200) state.logs.shift();
 
       el.latestLogSummary.textContent = `[${stamp}] ${message}`;
 
@@ -993,23 +1049,33 @@
       }
     }
 
+    function getActiveModelName() {
+      return el.modelSelect.value || 'gemini-2.5-flash';
+    }
+
     function getCurrentSettings() {
       return {
         grade: el.gradeSelect.value,
-        maxWords: parseInt(el.maxWordsSelect.value, 10) || 8,
+        maxWords: parseInt(el.maxWordsSelect.value, 10) || 6,
+        concurrency: clampNum(parseInt(el.concurrencySelect.value, 10) || 4, 1, 5),
+        globalRange: el.globalRangeInput.value.trim(),
         fontSizePt: normalizeFontPt(el.fontSizeSelect.value),
         boxStyle: el.boxStyleSelect.value || 'bordered',
         excludeWords: el.excludeWordsInput.value.trim(),
+        modelName: getActiveModelName(),
       };
     }
 
-    function setGlobalProgress(visible, text = '', pct = 0) {
+    function updateProgressDashboard(visible, text = '', pct = 0, activeWorkers = 0, maxWorkers = 4, elapsedSec = 0, donePages = 0) {
       el.globalProgressWrap.classList.toggle('hidden', !visible);
       if (visible) {
         el.globalProgressText.textContent = text;
         const p = clampNum(Math.round(pct), 0, 100);
         el.globalProgressPct.textContent = `${p}%`;
         el.globalProgressFill.style.width = `${p}%`;
+        el.liveWorkerBadge.textContent = `워커 ${activeWorkers}/${maxWorkers} 활성`;
+        const speed = elapsedSec > 0.15 ? (donePages / elapsedSec).toFixed(1) : '0.0';
+        el.liveSpeedBadge.textContent = `${elapsedSec.toFixed(1)}초 · ${speed}p/s`;
       }
     }
 
@@ -1032,10 +1098,8 @@
 
     // =========================================================================
     // 3. Zero-Dependency Pure-JS Fallbacks (PDF 1.4 Writer & Store-mode ZIP)
-    //    Guarantees 100% reliability even when external CDNs are blocked.
     // =========================================================================
     function buildSimpleJpegPdf(pages) {
-      // pages: Array<{ jpegBytes: Uint8Array, widthPt: number, heightPt: number, imgWidthPx: number, imgHeightPx: number }>
       const encoder = new TextEncoder();
       const chunks = [];
       let offset = 0;
@@ -1050,22 +1114,18 @@
         offset += b.length;
       };
 
-      // Binary PDF 1.4 Header
       pushBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
 
       const totalObjects = 2 + pages.length * 3;
       const objOffsets = new Array(totalObjects + 1).fill(0);
 
-      // Obj 1: Catalog
       objOffsets[1] = offset;
       pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
-      // Obj 2: Pages
       const kidsRefs = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
       objOffsets[2] = offset;
       pushStr(`2 0 obj\n<< /Type /Pages /Kids [ ${kidsRefs} ] /Count ${pages.length} >>\nendobj\n`);
 
-      // Page, Image XObject, and Content Stream objects
       for (let i = 0; i < pages.length; i++) {
         const p = pages[i];
         const pageId = 3 + i * 3;
@@ -1094,7 +1154,6 @@
         pushStr('endstream\nendobj\n');
       }
 
-      // Cross-reference table
       const xrefOffset = offset;
       pushStr(`xref\n0 ${totalObjects + 1}\n`);
       pushStr('0000000000 65535 f \n');
@@ -1102,9 +1161,7 @@
         pushStr(`${String(objOffsets[id]).padStart(10, '0')} 00000 n \n`);
       }
 
-      pushStr(
-        `trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`
-      );
+      pushStr(`trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
 
       const out = new Uint8Array(offset);
       let pos = 0;
@@ -1115,7 +1172,6 @@
       return out;
     }
 
-    // Zero-dependency Pure-JS Store-mode ZIP builder (with UTF-8 flag for Korean filenames)
     const CRC32_TABLE = (() => {
       const tbl = new Uint32Array(256);
       for (let n = 0; n < 256; n++) {
@@ -1137,7 +1193,6 @@
     }
 
     function buildPureJsZipBlob(entries) {
-      // entries: Array<{ name: string, data: Uint8Array }>
       const encoder = new TextEncoder();
       const localParts = [];
       const centralParts = [];
@@ -1150,12 +1205,12 @@
 
         const lfh = new Uint8Array(30 + nameBytes.length);
         const lv = new DataView(lfh.buffer);
-        lv.setUint32(0, 0x04034B50, true);      // Local file header signature
-        lv.setUint16(4, 20, true);              // Version needed
-        lv.setUint16(6, 0x0800, true);          // UTF-8 filename flag
-        lv.setUint16(8, 0, true);               // Compression: Store (0)
-        lv.setUint16(10, 0, true);              // Mod time
-        lv.setUint16(12, 0x5421, true);         // Mod date
+        lv.setUint32(0, 0x04034B50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x5421, true);
         lv.setUint32(14, crc, true);
         lv.setUint32(18, data.length, true);
         lv.setUint32(22, data.length, true);
@@ -1167,11 +1222,11 @@
 
         const cdh = new Uint8Array(46 + nameBytes.length);
         const cv = new DataView(cdh.buffer);
-        cv.setUint32(0, 0x02014B50, true);      // Central directory signature
-        cv.setUint16(4, 20, true);              // Version made by
-        cv.setUint16(6, 20, true);              // Version needed
-        cv.setUint16(8, 0x0800, true);          // UTF-8 filename flag
-        cv.setUint16(10, 0, true);              // Compression: Store
+        cv.setUint32(0, 0x02014B50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
         cv.setUint16(12, 0, true);
         cv.setUint16(14, 0x5421, true);
         cv.setUint32(16, crc, true);
@@ -1206,7 +1261,7 @@
     }
 
     // =========================================================================
-    // 4. Safe PDF.js Document Loader (Auto-falls back to disableWorker: true)
+    // 4. Safe PDF.js Document Loader
     // =========================================================================
     let pdfJsWorkerDisabled = false;
 
@@ -1222,8 +1277,7 @@
           data: uint8Bytes.slice(0),
           disableWorker: pdfJsWorkerDisabled,
         }).promise;
-      } catch (err) {
-        // Sandboxed iframes often block cross-origin worker scripts — retry safely without worker
+      } catch (_) {
         if (!pdfJsWorkerDisabled) {
           pdfJsWorkerDisabled = true;
           try {
@@ -1231,7 +1285,7 @@
               data: uint8Bytes.slice(0),
               disableWorker: true,
             }).promise;
-          } catch (_) {
+          } catch (__) {
             return null;
           }
         }
@@ -1241,7 +1295,6 @@
 
     // =========================================================================
     // 5. 2D Pixel Brightness Grid Whitespace Detector
-    //    Finds clean empty rectangles on each worksheet page without touching text.
     // =========================================================================
     function detectBlankRegionsFromCanvas(canvas) {
       const gridCols = 48;
@@ -1258,7 +1311,6 @@
       const imgData = sctx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
       const w = sampleCanvas.width;
 
-      // Step 1: Classify each cell as blank (1) or occupied (0)
       const rawGrid = Array.from({ length: gridRows }, () => new Uint8Array(gridCols));
       for (let r = 0; r < gridRows; r++) {
         for (let c = 0; c < gridCols; c++) {
@@ -1272,12 +1324,10 @@
               if (lum < 238) nonWhite++;
             }
           }
-          // Strictly white cell
           rawGrid[r][c] = nonWhite === 0 ? 1 : 0;
         }
       }
 
-      // Step 2: Erode 1 cell around any occupied pixel + exclude outer 2.5% page edge
       const safeGrid = Array.from({ length: gridRows }, () => new Uint8Array(gridCols));
       const edgeX = 2;
       const edgeY = 2;
@@ -1297,7 +1347,6 @@
         }
       }
 
-      // Step 3: Collect candidate maximal blank rectangles using histogram scan
       const heights = new Int32Array(gridCols);
       const rawCandidates = [];
 
@@ -1322,18 +1371,15 @@
             const nx = cLeft / gridCols;
             const ny = rTop / gridRows;
 
-            // Only keep usable rectangles (wide enough and tall enough for compact vocab box)
             if (nw >= 0.22 && nh >= 0.055) {
               const area = nw * nh;
-              // Prefer bottom zones first, then top-right / side margins
               let posBonus = 1.0;
               if (ny >= 0.68) posBonus = 1.45;
               else if (ny >= 0.55) posBonus = 1.18;
               else if (ny <= 0.14 && nx >= 0.45) posBonus = 1.12;
               else if (nx >= 0.65) posBonus = 1.08;
 
-              const score = area * posBonus;
-              rawCandidates.push({ nx, ny, nw, nh, area, score });
+              rawCandidates.push({ nx, ny, nw, nh, area, score: area * posBonus });
             }
             start = top.idx;
           }
@@ -1341,7 +1387,6 @@
         }
       }
 
-      // Sort by score descending and pick distinct non-overlapping candidates
       rawCandidates.sort((a, b) => b.score - a.score);
       const distinct = [];
 
@@ -1362,7 +1407,6 @@
         if (distinct.length >= 4) break;
       }
 
-      // Add explicit corner split candidates (e.g. bottom-left vs bottom-right) if wide bottom strip found
       if (distinct.length > 0 && distinct[0].nw >= 0.68 && distinct.length < 4) {
         const main = distinct[0];
         const rightHalf = {
@@ -1433,10 +1477,6 @@
       return text.slice(0, lo) + ell;
     }
 
-    /**
-     * Computes a compact Shrink-to-Fit box strictly sized to the actual words & font size,
-     * anchored neatly to a corner of the blank region so it never crowds the worksheet.
-     */
     function computeCompactBoxInRegion(region, pageWidthPt, pageHeightPt, items, styleMode = 'bordered', fontSizePt = DEFAULT_FONT_PT) {
       const safeRegion = region || { nx: 0.48, ny: 0.86, nw: 0.47, nh: 0.11 };
       const activeItems = (items || []).filter(w => (w.word || '').trim() || (w.meaning || '').trim());
@@ -1459,7 +1499,6 @@
       const colGap = fm.colGap;
       const rowH = fm.body * fm.lineMult;
 
-      // Measure actual max string width across all word : meaning lines
       let maxItemW = Math.max(58, fm.body * 9.5);
       for (const it of activeItems) {
         measureCtx.font = `700 ${fm.body}px ${KOREAN_FONT_STACK}`;
@@ -1472,7 +1511,6 @@
       const regWpt = safeRegion.nw * pageWidthPt;
       const regHpt = safeRegion.nh * pageHeightPt;
 
-      // Pick minimal columns (1 or 2, or 3 if wide & shallow)
       let cols = 1;
       if (activeItems.length >= 4) {
         const h1 = headerH + activeItems.length * rowH + padBottom;
@@ -1499,7 +1537,6 @@
       const nw = clampNum(targetWpt / pageWidthPt, 0.10, safeRegion.nw);
       const nh = clampNum(targetHpt / pageHeightPt, 0.032, safeRegion.nh);
 
-      // Anchor neatly to bottom-right (lower half) or top-right (upper half), or keep left if region is on left
       const regionCenterX = safeRegion.nx + safeRegion.nw / 2;
       const nx = regionCenterX >= 0.45
         ? safeRegion.nx + Math.max(0, safeRegion.nw - nw)
@@ -1583,7 +1620,6 @@
         ctx.strokeStyle = '#C2CDE0';
         ctx.stroke();
       } else {
-        // Minimal text style: transparent background + subtle top accent rule
         ctx.beginPath();
         ctx.moveTo(1.5, 1.0);
         ctx.lineTo(safeW - 1.5, 1.0);
@@ -1661,11 +1697,9 @@
     }
 
     // =========================================================================
-    // 7. Reliable Sample Elementary Writing Workbook Generator (2 PDFs × 2p)
-    //    Draws authentic Korean + English worksheets on high-DPI HTML5 canvas,
-    //    converts via PDFLib OR pure-JS PDF 1.4 writer, and caches page images.
+    // 7. Sample Elementary Writing Workbook Generator (2 PDFs × 2 Pages)
     // =========================================================================
-    function createWorksheetCanvas(drawFn, widthPt = 595.28, heightPt = 841.89, scale = 2.0) {
+    function createWorksheetCanvas(drawFn, widthPt = 595.28, heightPt = 841.89, scale = 1.6) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(widthPt * scale);
       canvas.height = Math.round(heightPt * scale);
@@ -1678,9 +1712,8 @@
     }
 
     async function canvasesToPdfBytes(pageSpecs) {
-      // pageSpecs: Array<{ canvas, widthPt, heightPt }>
       const jpegPages = pageSpecs.map(spec => {
-        const dataUrl = spec.canvas.toDataURL('image/jpeg', 0.90);
+        const dataUrl = spec.canvas.toDataURL('image/jpeg', 0.88);
         return {
           dataUrl,
           jpegBytes: dataUrlToUint8Array(dataUrl),
@@ -1691,7 +1724,6 @@
         };
       });
 
-      // Try PDFLib first if loaded, otherwise seamlessly fall back to pure-JS PDF 1.4 writer
       if (typeof window.PDFLib !== 'undefined' && window.PDFLib.PDFDocument) {
         try {
           const pdfDoc = await window.PDFLib.PDFDocument.create();
@@ -1702,9 +1734,7 @@
           }
           const pdfBytes = await pdfDoc.save();
           return { pdfBytes, jpegPages };
-        } catch (err) {
-          addLog(`PDFLib 샘플 인코딩 대체 → 내장 PDF 1.4 엔진 사용 (${err.message})`, 'warning');
-        }
+        } catch (_) {}
       }
 
       const pdfBytes = buildSimpleJpegPdf(jpegPages);
@@ -1747,12 +1777,8 @@
           }
         };
 
-        // -------------------------------------------------------------------
-        // Sample PDF 1: 초등영작_Unit1_여행과취미.pdf (2 pages)
-        // -------------------------------------------------------------------
         const u1p1Canvas = createWorksheetCanvas((ctx, W) => {
           drawHeaderBanner(ctx, W, '#4F46E5', 'ELEMENTARY WRITING WORKBOOK · UNIT 1', '여행과 추억 (Travel & Memories)', 'Page 1');
-
           ctx.fillStyle = '#1E293B';
           ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
           ctx.fillText('A. 다음 영어 문장을 읽고 우리말로 자연스럽게 해석해 보세요.', 42, 114);
@@ -1775,20 +1801,16 @@
           ctx.fillStyle = '#1E293B';
           ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
           ctx.fillText('B. 괄호 안의 단어를 활용해 내가 가고 싶은 여행지를 영어로 써 보세요.', 42, 405);
-
           ctx.fillStyle = '#475569';
           ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
           ctx.fillText('5. 나는 내년 여름에 새로운 도시를 탐험하고 싶다. (explore / destination)', 48, 436);
           drawWritingLines(ctx, 48, W - 48, 464, 2, 28);
-
           ctx.fillText('6. 우리는 기억에 남는 여행을 위해 일정을 함께 세웠다. (memorable / itinerary)', 48, 532);
           drawWritingLines(ctx, 48, W - 48, 560, 2, 28);
-          // Clean empty whitespace deliberately preserved from y=600 to y=825
         }, A4_W, A4_H);
 
         const u1p2Canvas = createWorksheetCanvas((ctx, W) => {
           drawHeaderBanner(ctx, W, '#4F46E5', 'ELEMENTARY WRITING WORKBOOK · UNIT 1', '나의 취미와 도전 (Hobbies & Challenge)', 'Page 2');
-
           ctx.fillStyle = '#F8FAFC';
           ctx.fillRect(42, 102, W - 84, 188);
           ctx.strokeStyle = '#CBD5E1';
@@ -1813,20 +1835,14 @@
           ctx.fillStyle = '#1E293B';
           ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
           ctx.fillText('C. 나의 취미와 이루고 싶은 목표를 3문장으로 영작해 보세요.', 42, 326);
-
           ctx.fillStyle = '#475569';
           ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
           ctx.fillText('힌트 표현: fascinating (아주 흥미로운), concentrate (집중하다), accomplish (이루다)', 48, 354);
           drawWritingLines(ctx, 48, W - 48, 392, 6, 36);
-          // Clean empty whitespace preserved below y=590
         }, A4_W, A4_H);
 
-        // -------------------------------------------------------------------
-        // Sample PDF 2: 초등영작_Unit2_학교생활.pdf (2 pages)
-        // -------------------------------------------------------------------
         const u2p1Canvas = createWorksheetCanvas((ctx, W) => {
           drawHeaderBanner(ctx, W, '#0D9488', 'ELEMENTARY WRITING WORKBOOK · UNIT 2', '즐거운 학교생활과 협동 (School Life)', 'Page 1');
-
           ctx.fillStyle = '#1E293B';
           ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
           ctx.fillText('A. 학교생활에 관한 다음 문장을 해석하고 핵심 단어를 확인해 보세요.', 42, 114);
@@ -1849,20 +1865,16 @@
           ctx.fillStyle = '#1E293B';
           ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
           ctx.fillText('B. 우리 반 친구들과 협동했던 경험을 영어로 써 보세요.', 42, 405);
-
           ctx.fillStyle = '#475569';
           ctx.font = `500 12px ${KOREAN_FONT_STACK}`;
           ctx.fillText('5. 나는 친구들과 함께 영어 발표 과제를 준비했다. (cooperate / assignment)', 48, 436);
           drawWritingLines(ctx, 48, W - 48, 464, 2, 28);
-
           ctx.fillText('6. 우리는 점심시간에 급식실에서 즐겁게 이야기를 나눴다. (cafeteria / schedule)', 48, 532);
           drawWritingLines(ctx, 48, W - 48, 560, 2, 28);
-          // Clean empty whitespace preserved from y=600 to y=825
         }, A4_W, A4_H);
 
         const u2p2Canvas = createWorksheetCanvas((ctx, W) => {
           drawHeaderBanner(ctx, W, '#0D9488', 'ELEMENTARY WRITING WORKBOOK · UNIT 2', '과학 발표와 환경 보호 (Science & Nature)', 'Page 2');
-
           ctx.fillStyle = '#F0FDFA';
           ctx.fillRect(42, 102, W - 84, 188);
           ctx.strokeStyle = '#99F6E4';
@@ -1888,10 +1900,8 @@
           ctx.font = `700 13.5px ${KOREAN_FONT_STACK}`;
           ctx.fillText('C. 환경을 지키기 위해 학교에서 실천할 수 있는 일을 영어로 써 보세요.', 42, 326);
           drawWritingLines(ctx, 48, W - 48, 366, 6, 36);
-          // Clean empty whitespace preserved below y=570
         }, A4_W, A4_H);
 
-        // Encode both PDFs reliably
         const pdf1 = await canvasesToPdfBytes([
           { canvas: u1p1Canvas, widthPt: A4_W, heightPt: A4_H },
           { canvas: u1p2Canvas, widthPt: A4_W, heightPt: A4_H },
@@ -1911,13 +1921,13 @@
                 dataUrl: pdf1.jpegPages[0].dataUrl,
                 widthPt: A4_W,
                 heightPt: A4_H,
-                sampleText: 'itinerary destination memorable souvenir enthusiastic luggage departure explore',
+                sampleText: 'Our family planned a detailed itinerary before choosing our summer destination. Visiting Jeju Island was the most memorable experience of my entire vacation. I bought a handmade wooden souvenir at the traditional market for my grandmother. All the students looked enthusiastic as they packed their luggage before departure. explore destination memorable itinerary.',
               },
               {
                 dataUrl: pdf1.jpegPages[1].dataUrl,
                 widthPt: A4_W,
                 heightPt: A4_H,
-                sampleText: 'instrument fascinating rehearsal atmosphere concentrate creative accomplish',
+                sampleText: 'Learning to play a musical instrument is a fascinating hobby for children. Every Saturday morning Jiho joins his orchestra rehearsal in a warm atmosphere. At first it was difficult to concentrate on reading the notes quickly. With creative practice Jiho was proud to accomplish his first stage concert.',
               },
             ],
           },
@@ -1930,19 +1940,18 @@
                 dataUrl: pdf2.jpegPages[0].dataUrl,
                 widthPt: A4_W,
                 heightPt: A4_H,
-                sampleText: 'participate schedule cooperate assignment principal auditorium cafeteria volunteer',
+                sampleText: 'Every student should participate actively in the morning club schedule. We had to cooperate with our team to finish the science assignment on time. After the principal gave a short speech in the auditorium we walked to the cafeteria. Many fourth graders volunteer to keep the classroom library neat and organized.',
               },
               {
                 dataUrl: pdf2.jpegPages[1].dataUrl,
                 widthPt: A4_W,
                 heightPt: A4_H,
-                sampleText: 'experiment environment hypothesis observe encourage confident presentation',
+                sampleText: 'Today our class did a water-filtering experiment to protect our local environment. Before starting each group wrote down a clear hypothesis in their notebook. We carefully tried to observe how clean water flowed through sand and pebbles. Our teacher helped encourage shy speakers to feel confident during the presentation.',
               },
             ],
           },
         ];
 
-        // Release temporary canvases
         [u1p1Canvas, u1p2Canvas, u2p1Canvas, u2p2Canvas].forEach(c => { c.width = 0; c.height = 0; });
 
         await addLoadedPdfEntries(sampleEntries, '샘플_초등영작문제집');
@@ -1956,16 +1965,16 @@
     }
 
     // =========================================================================
-    // 8. Gemini API Multimodal Vocabulary Extraction + Smart Local Fallback
+    // 8. Text-First Hybrid Gemini API Extractor + Smart Exponential Backoff
     // =========================================================================
-    function extractVocabLocally(sampleOrPageText, settings) {
+    function extractVocabLocally(textInput, settings) {
       const excludeSet = new Set(
         (settings.excludeWords || '')
           .toLowerCase()
           .split(/[,\s]+/)
           .filter(Boolean)
       );
-      const tokens = String(sampleOrPageText || '')
+      const tokens = String(textInput || '')
         .toLowerCase()
         .match(/[a-z]{4,}/g) || [];
 
@@ -1985,16 +1994,22 @@
       return results;
     }
 
-    async function extractVocabViaGemini(base64Jpeg, settings, signal) {
+    /**
+     * Calls Gemini API using either:
+     *  - Text-First Hybrid mode (`mode === 'text'`, sends lightweight extracted text — 100x smaller & faster)
+     *  - Compressed OCR Image mode (`mode === 'ocr'`, sends low-res JPEG `scale: 1.1, quality: 0.72`)
+     */
+    async function extractVocabViaGeminiHybrid({ mode, extractedText, base64Jpeg }, settings, signal) {
       const apiKey = getActiveApiKey();
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const modelName = settings.modelName || 'gemini-2.5-flash';
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const excludeRule = settings.excludeWords
         ? `\n5. 다음 단어들은 이미 배웠으므로 제외해: ${settings.excludeWords}`
         : '';
 
-      const prompt = `너는 한국 초등 영어 교사야.
-첨부된 영작 문제집 페이지 이미지를 보고, **${settings.grade}** 학생이 문장을 해석하거나 영작할 때 어려워할 만한 영단어나 숙어만 골라 뜻을 정리해 줘.
+      const basePrompt = `너는 한국 초등 영어 교사야.
+주어진 초등 영작 문제집 페이지 내용을 보고, **${settings.grade}** 학생이 문장을 해석하거나 영작할 때 어려워할 만한 영단어나 숙어만 골라 뜻을 정리해 줘.
 
 [규칙]
 1. ${settings.grade} 수준의 기초 어휘(예: apple, go, happy, school, family, summer 등)는 포함하지 마.
@@ -2002,21 +2017,15 @@
 3. 최대 ${settings.maxWords}개까지만 가장 핵심적인 단어로 추려줘.
 4. 뜻은 초등학생이 이해하기 쉬운 짧은 한글 표현(1~2개)으로 적어줘.${excludeRule}`;
 
+      const userParts = mode === 'text'
+        ? [{ text: `${basePrompt}\n\n[페이지 추출 텍스트]\n${extractedText.slice(0, 4500)}` }]
+        : [
+            { text: basePrompt },
+            { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } },
+          ];
+
       const payload = {
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: prompt },
-              {
-                inlineData: {
-                  mimeType: 'image/jpeg',
-                  data: base64Jpeg,
-                },
-              },
-            ],
-          },
-        ],
+        contents: [{ role: 'user', parts: userParts }],
         generationConfig: {
           temperature: 0.2,
           responseMimeType: 'application/json',
@@ -2041,8 +2050,8 @@
         },
       };
 
-      const maxRetries = 3;
-      let delayMs = 1000;
+      const maxRetries = 4;
+      let delayMs = 900;
 
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         if (signal && signal.aborted) {
@@ -2058,7 +2067,8 @@
 
         if (!res.ok) {
           if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
-            await sleep(delayMs);
+            const jitter = Math.floor(Math.random() * 350);
+            await sleep(delayMs + jitter);
             delayMs *= 2;
             continue;
           }
@@ -2082,14 +2092,27 @@
     }
 
     // =========================================================================
-    // 9. PDF Page Rendering, Analysis & Lossless Conversion Pipeline
+    // 9. Concurrent Worker-Pool Hybrid Analysis & High-DPI PDF Conversion
     // =========================================================================
-    async function renderEntryPageToCanvas(fileEntry, pageIdx, pdfJsDoc, targetWidthPx = 920) {
-      // 1) Prefer cached high-DPI canvas image for generated sample PDFs (instant & zero CDN dependency)
+    async function extractPageTextFast(fileEntry, pageIdx, pdfJsDoc) {
+      if (fileEntry.cachedPages && fileEntry.cachedPages[pageIdx]) {
+        return fileEntry.cachedPages[pageIdx].sampleText || '';
+      }
+      if (!pdfJsDoc) return '';
+      try {
+        const page = await pdfJsDoc.getPage(pageIdx + 1);
+        const tc = await page.getTextContent();
+        return tc.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+      } catch (_) {
+        return '';
+      }
+    }
+
+    async function renderPageForWhitespaceAndOcr(fileEntry, pageIdx, pdfJsDoc) {
       if (fileEntry.cachedPages && fileEntry.cachedPages[pageIdx]) {
         const cached = fileEntry.cachedPages[pageIdx];
         const img = await loadImageFromDataUrl(cached.dataUrl);
-        const scale = targetWidthPx / cached.widthPt;
+        const scale = 1.1; // Fast lightweight scale for whitespace & preview
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(cached.widthPt * scale);
         canvas.height = Math.round(cached.heightPt * scale);
@@ -2101,19 +2124,17 @@
           canvas,
           widthPt: cached.widthPt,
           heightPt: cached.heightPt,
-          extractedText: cached.sampleText || '',
         };
       }
 
-      // 2) Render uploaded PDF via PDF.js
       if (!pdfJsDoc) {
-        throw new Error('PDF.js 렌더링 엔진을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.');
+        throw new Error('PDF.js 렌더링 엔진을 불러오지 못했습니다.');
       }
 
       const page = await pdfJsDoc.getPage(pageIdx + 1);
       const baseVp = page.getViewport({ scale: 1.0 });
-      const scale = clampNum(targetWidthPx / baseVp.width, 1.0, 2.2);
-      const vp = page.getViewport({ scale });
+      // Fast scale 1.1 (great for both 48x68 grid whitespace detection & low-res OCR JPEG)
+      const vp = page.getViewport({ scale: 1.1 });
 
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(vp.width);
@@ -2123,93 +2144,205 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
-      let extractedText = '';
-      try {
-        const tc = await page.getTextContent();
-        extractedText = tc.items.map(it => it.str).join(' ');
-      } catch (_) {}
-
       return {
         canvas,
         widthPt: baseVp.width,
         heightPt: baseVp.height,
-        extractedText,
       };
     }
 
-    async function analyzeSingleFile(fileEntry, settings, tracker) {
-      fileEntry.status = 'analyzing';
-      fileEntry.errorMsg = '';
-      fileEntry.analyzedGrade = settings.grade;
+    async function runBatchAnalyze() {
+      const targets = state.files.filter(f => f.selected && f.status !== 'error');
+      if (targets.length === 0) {
+        showToast('어휘 분석할 PDF 파일을 먼저 체크해 주세요.', 'warning');
+        return;
+      }
+
+      const settings = getCurrentSettings();
+      state.isBusy = true;
+      state.isCancelled = false;
+      state.abortController = new AbortController();
+      updateButtonsState();
       renderSourceList();
 
-      if (!fileEntry.bytes && fileEntry.file) {
-        fileEntry.bytes = new Uint8Array(await fileEntry.file.arrayBuffer());
-      }
-
-      let pdfJsDoc = null;
-      if (!fileEntry.cachedPages) {
-        pdfJsDoc = await loadPdfJsDocumentSafe(fileEntry.bytes);
-      }
-
-      const numPages = fileEntry.cachedPages
-        ? fileEntry.cachedPages.length
-        : (pdfJsDoc ? pdfJsDoc.numPages : 0);
-
-      if (numPages === 0) {
-        throw new Error('PDF 페이지를 읽을 수 없습니다.');
-      }
-
-      fileEntry.pageCount = numPages;
-      const pagesData = [];
+      const startTime = performance.now();
+      const tasks = [];
+      const docHandles = [];
 
       try {
-        for (let i = 0; i < numPages; i++) {
+        // Prepare PDF documents & build flat page-level task queue honoring global + per-file page ranges
+        for (const entry of targets) {
+          entry.status = 'analyzing';
+          entry.errorMsg = '';
+          entry.analyzedGrade = settings.grade;
+
+          if (!entry.bytes && entry.file) {
+            entry.bytes = new Uint8Array(await entry.file.arrayBuffer());
+          }
+
+          let pdfJsDoc = null;
+          if (!entry.cachedPages) {
+            pdfJsDoc = await loadPdfJsDocumentSafe(entry.bytes);
+            if (pdfJsDoc) docHandles.push(pdfJsDoc);
+          }
+
+          const numPages = entry.cachedPages
+            ? entry.cachedPages.length
+            : (pdfJsDoc ? pdfJsDoc.numPages : 0);
+
+          if (numPages === 0) {
+            entry.status = 'error';
+            entry.errorMsg = 'PDF 페이지를 읽을 수 없습니다.';
+            continue;
+          }
+
+          entry.pageCount = numPages;
+          entry.pagesData = new Array(numPages).fill(null);
+          entry._donePages = 0;
+          entry._totalTargetPages = 0;
+          entry._textPages = 0;
+          entry._ocrPages = 0;
+          entry._skipPages = 0;
+
+          // Per-file range overrides global range if entered
+          const effectiveRange = (entry.pageRange || '').trim() || settings.globalRange;
+          const allowedSet = parsePageRangeSet(effectiveRange, numPages);
+
+          for (let i = 0; i < numPages; i++) {
+            const inRange = !allowedSet || allowedSet.has(i);
+            if (inRange) {
+              entry._totalTargetPages++;
+              tasks.push({ entry, pageIdx: i, pdfJsDoc });
+            } else {
+              // Out-of-range page: preserve untouched without AI call
+              tasks.push({ entry, pageIdx: i, pdfJsDoc, outOfRange: true });
+            }
+          }
+          entry.progressText = `0/${entry._totalTargetPages}p`;
+        }
+
+        renderSourceList();
+
+        const totalQueueLen = tasks.length;
+        if (totalQueueLen === 0) {
+          throw new Error('분석할 대상 페이지가 없습니다. 페이지 범위 설정을 확인해 주세요.');
+        }
+
+        let nextTaskIdx = 0;
+        let completedTasks = 0;
+        let activeWorkers = 0;
+        let textModeCount = 0;
+        let ocrModeCount = 0;
+        let skippedCount = 0;
+
+        const updateUiTick = (label) => {
+          const elapsed = (performance.now() - startTime) / 1000;
+          const pct = (completedTasks / Math.max(1, totalQueueLen)) * 100;
+          updateProgressDashboard(
+            true,
+            label,
+            pct,
+            activeWorkers,
+            settings.concurrency,
+            elapsed,
+            completedTasks
+          );
+        };
+
+        updateUiTick(`병렬 워커 ${settings.concurrency}개로 초고속 어휘 분석 시작...`);
+        addLog(
+          `초고속 병렬 분석 시작 (${targets.length}개 파일, 총 ${totalQueueLen}p, 동시 ${settings.concurrency}워커, 모델: ${settings.modelName})`
+        );
+
+        const processOnePageTask = async (task) => {
+          const { entry, pageIdx, pdfJsDoc, outOfRange } = task;
           if (state.isCancelled) throw new DOMException('Aborted', 'AbortError');
 
-          fileEntry.progressText = `${i + 1}/${numPages}p`;
-          setGlobalProgress(
-            true,
-            `[어휘 분석 & 빈 공간 탐지] ${fileEntry.name} (${i + 1}/${numPages}p)...`,
-            (tracker.done / Math.max(1, tracker.total)) * 100
-          );
-          renderSourceList();
-
-          const rendered = await renderEntryPageToCanvas(fileEntry, i, pdfJsDoc, 960);
-
-          // 1) Detect blank whitespace regions directly on the rendered pixels
+          // 1) Render lightweight page canvas for dimensions & whitespace grid
+          const rendered = await renderPageForWhitespaceAndOcr(entry, pageIdx, pdfJsDoc);
+          const pageDataUrl = rendered.canvas.toDataURL('image/jpeg', 0.72);
           const blankInfo = detectBlankRegionsFromCanvas(rendered.canvas);
-
-          // 2) Prepare JPEG base64 for Gemini multimodal extraction
-          const pageDataUrl = rendered.canvas.toDataURL('image/jpeg', 0.85);
-          const base64Jpeg = pageDataUrl.split(',')[1];
           rendered.canvas.width = 0;
           rendered.canvas.height = 0;
 
-          // 3) Extract vocabulary via Gemini API (with graceful local fallback if API unavailable)
+          if (outOfRange) {
+            skippedCount++;
+            entry._skipPages++;
+            entry.pagesData[pageIdx] = {
+              pageNum: pageIdx + 1,
+              widthPt: rendered.widthPt,
+              heightPt: rendered.heightPt,
+              pageImageDataUrl: pageDataUrl,
+              extractionMode: 'skip',
+              words: [],
+              initialWords: [],
+              fontSizePt: settings.fontSizePt,
+              excluded: true,
+              box: blankInfo.box,
+              candidates: blankInfo.candidates,
+              candidateIdx: 0,
+              spaceWarning: false,
+            };
+            return;
+          }
+
+          // 2) Text-First Hybrid Check: extract PDF text layer first!
+          const extractedText = await extractPageTextFast(entry, pageIdx, pdfJsDoc);
+          const engCharCount = countEnglishChars(extractedText);
+
+          // Fast-skip cover / blank / Korean-only pages when text layer exists with < 12 English letters
+          if (extractedText.length >= 15 && engCharCount < 12) {
+            skippedCount++;
+            entry._skipPages++;
+            entry.pagesData[pageIdx] = {
+              pageNum: pageIdx + 1,
+              widthPt: rendered.widthPt,
+              heightPt: rendered.heightPt,
+              pageImageDataUrl: pageDataUrl,
+              extractionMode: 'skip',
+              words: [],
+              initialWords: [],
+              fontSizePt: settings.fontSizePt,
+              excluded: true,
+              box: blankInfo.box,
+              candidates: blankInfo.candidates,
+              candidateIdx: 0,
+              spaceWarning: false,
+            };
+            return;
+          }
+
+          const isTextMode = engCharCount >= MIN_ENGLISH_CHARS_FOR_TEXT_MODE;
+          const mode = isTextMode ? 'text' : 'ocr';
+          if (isTextMode) {
+            textModeCount++;
+            entry._textPages++;
+          } else {
+            ocrModeCount++;
+            entry._ocrPages++;
+          }
+
+          // 3) Extract difficult words via Gemini Hybrid API (Text-only vs Low-res JPEG OCR)
           let words = [];
-          let usedFallback = false;
           try {
-            words = await extractVocabViaGemini(
-              base64Jpeg,
+            words = await extractVocabViaGeminiHybrid(
+              {
+                mode,
+                extractedText,
+                base64Jpeg: isTextMode ? '' : pageDataUrl.split(',')[1],
+              },
               settings,
               state.abortController ? state.abortController.signal : undefined
             );
           } catch (apiErr) {
             if (apiErr.name === 'AbortError' || state.isCancelled) throw apiErr;
-            usedFallback = true;
-            words = extractVocabLocally(rendered.extractedText, settings);
+            words = extractVocabLocally(extractedText, settings);
             addLog(
-              `${fileEntry.name} ${i + 1}p: Gemini API 연결 불가(${apiErr.message}) → 내장 어휘 분석 엔진으로 ${words.length}개 단어 추출`,
+              `${entry.name} ${pageIdx + 1}p: API 연결 불가(${apiErr.message}) → 내장 어휘 사전으로 ${words.length}개 추출`,
               'warning'
             );
           }
 
-          if (!usedFallback) {
-            addLog(`${fileEntry.name} ${i + 1}p: Gemini AI로 ${words.length}개 단어 추출 & 빈 공간 탐지 완료`, 'info');
-          }
-
-          // 4) Compute compact Shrink-to-Fit box inside the best blank region
           const compactBox = computeCompactBoxInRegion(
             blankInfo.box,
             rendered.widthPt,
@@ -2219,11 +2352,12 @@
             settings.fontSizePt
           );
 
-          pagesData.push({
-            pageNum: i + 1,
+          entry.pagesData[pageIdx] = {
+            pageNum: pageIdx + 1,
             widthPt: rendered.widthPt,
             heightPt: rendered.heightPt,
             pageImageDataUrl: pageDataUrl,
+            extractionMode: mode,
             words,
             initialWords: words.map(w => ({ word: w.word, meaning: w.meaning })),
             fontSizePt: settings.fontSizePt,
@@ -2232,27 +2366,89 @@
             candidates: blankInfo.candidates,
             candidateIdx: 0,
             spaceWarning: words.length > 0 && blankInfo.spaceWarning,
-          });
+          };
 
-          tracker.done++;
-          setGlobalProgress(
-            true,
-            `[어휘 분석 & 빈 공간 탐지] ${fileEntry.name} (${i + 1}/${numPages}p 완료)`,
-            (tracker.done / Math.max(1, tracker.total)) * 100
-          );
+          entry._donePages++;
+          entry.progressText = `${entry._donePages}/${entry._totalTargetPages}p`;
+        };
 
-          if (i < numPages - 1 && !state.isCancelled) {
-            await sleep(250);
+        // Worker pool runner (executes up to `settings.concurrency` pages simultaneously)
+        const workerLoop = async () => {
+          while (true) {
+            if (state.isCancelled) break;
+            const myIdx = nextTaskIdx++;
+            if (myIdx >= totalQueueLen) break;
+
+            const task = tasks[myIdx];
+            activeWorkers++;
+            updateUiTick(
+              `[병렬 분석] ${task.entry.name} (${task.pageIdx + 1}p) · 완료 ${completedTasks}/${totalQueueLen}`
+            );
+
+            try {
+              await processOnePageTask(task);
+            } catch (err) {
+              if (err.name === 'AbortError' || state.isCancelled) {
+                activeWorkers--;
+                break;
+              }
+              task.entry.status = 'error';
+              task.entry.errorMsg = err.message || '페이지 분석 오류';
+              addLog(`오류 (${task.entry.name} ${task.pageIdx + 1}p): ${err.message}`, 'error');
+            } finally {
+              activeWorkers = Math.max(0, activeWorkers - 1);
+              completedTasks++;
+              updateUiTick(
+                `[병렬 분석] 완료 ${completedTasks}/${totalQueueLen}p (⚡텍스트 ${textModeCount}p · 🖼OCR ${ocrModeCount}p)`
+              );
+              renderSourceList();
+            }
+          }
+        };
+
+        const workerCount = Math.min(settings.concurrency, totalQueueLen);
+        await Promise.all(Array.from({ length: workerCount }, () => workerLoop()));
+
+        // Finalize file statuses
+        let successFiles = 0;
+        for (const entry of targets) {
+          if (entry.status === 'error') continue;
+          const validPages = (entry.pagesData || []).filter(Boolean);
+          if (!state.isCancelled && validPages.length === entry.pageCount) {
+            entry.status = 'needs_review';
+            entry.progressText = '';
+            successFiles++;
+          } else {
+            entry.status = 'waiting';
+            entry.progressText = '';
           }
         }
 
-        fileEntry.pagesData = pagesData;
-        fileEntry.status = 'needs_review';
-        fileEntry.progressText = '';
-      } finally {
-        if (pdfJsDoc) {
-          await pdfJsDoc.destroy().catch(() => {});
+        const totalSec = ((performance.now() - startTime) / 1000).toFixed(1);
+        if (state.isCancelled) {
+          addLog('사용자에 의해 병렬 분석이 중지되었습니다.', 'warning');
+          showToast('어휘 분석 작업이 중지되었습니다.', 'warning');
+        } else if (successFiles > 0) {
+          addLog(
+            `초고속 병렬 분석 완료! (${successFiles}개 파일, 소요 ${totalSec}초 | ⚡텍스트 고속 ${textModeCount}p · 🖼OCR ${ocrModeCount}p · 건너뜀 ${skippedCount}p)`,
+            'success'
+          );
+          showToast(
+            `${successFiles}개 파일 분석 완료 (${totalSec}초 소요)! '검수하기'로 확인 후 변환하세요.`,
+            'success'
+          );
         }
+      } catch (err) {
+        addLog(`일괄 분석 오류: ${err.message}`, 'error');
+        showToast(`일괄 분석 오류: ${err.message}`, 'error');
+      } finally {
+        for (const doc of docHandles) {
+          await doc.destroy().catch(() => {});
+        }
+        state.isBusy = false;
+        updateProgressDashboard(false);
+        renderSourceList();
+        updateButtonsState();
       }
     }
 
@@ -2296,6 +2492,7 @@
     }
 
     async function convertSingleFileToPdf(fileEntry, boxStyle, defaultFontSizePt) {
+      const t0 = performance.now();
       fileEntry.status = 'converting';
       fileEntry.progressText = '변환중';
       renderSourceList();
@@ -2307,73 +2504,19 @@
       let totalWords = 0;
       let appliedPages = 0;
       let outBytes = null;
-      const previewDataUrls = [];
 
-      // Prepare high-DPI composite preview images (also serves as zero-dependency fallback PDF source)
-      const fallbackJpegPages = [];
-      for (let i = 0; i < fileEntry.pagesData.length; i++) {
-        const pData = fileEntry.pagesData[i];
-        const cleanWords = pData.excluded
-          ? []
-          : pData.words
-              .map(w => ({ word: (w.word || '').trim(), meaning: (w.meaning || '').trim() }))
-              .filter(w => w.word && w.meaning);
-
+      for (const pData of fileEntry.pagesData) {
+        if (!pData || pData.excluded) continue;
+        const cleanWords = pData.words
+          .map(w => ({ word: (w.word || '').trim(), meaning: (w.meaning || '').trim() }))
+          .filter(w => w.word && w.meaning);
         if (cleanWords.length > 0) {
           totalWords += cleanWords.length;
           appliedPages++;
         }
-
-        // Build high-DPI composite canvas (original page + compact 3.5x hint box)
-        const baseImgUrl =
-          (fileEntry.cachedPages && fileEntry.cachedPages[i] && fileEntry.cachedPages[i].dataUrl) ||
-          pData.pageImageDataUrl;
-        const baseImg = await loadImageFromDataUrl(baseImgUrl);
-
-        const compScale = 2.0;
-        const compCanvas = document.createElement('canvas');
-        compCanvas.width = Math.round(pData.widthPt * compScale);
-        compCanvas.height = Math.round(pData.heightPt * compScale);
-        const cctx = compCanvas.getContext('2d');
-        cctx.fillStyle = '#FFFFFF';
-        cctx.fillRect(0, 0, compCanvas.width, compCanvas.height);
-        cctx.drawImage(baseImg, 0, 0, compCanvas.width, compCanvas.height);
-
-        if (cleanWords.length > 0) {
-          const pageFontPt = normalizeFontPt(pData.fontSizePt ?? defaultFontSizePt);
-          const boxWpt = pData.box.nw * pData.widthPt;
-          const boxHpt = pData.box.nh * pData.heightPt;
-          const hintCanvas = document.createElement('canvas');
-          drawVocabMemoOnCanvas(hintCanvas, boxWpt, boxHpt, cleanWords, boxStyle, 3.5, pageFontPt);
-          cctx.drawImage(
-            hintCanvas,
-            pData.box.nx * compCanvas.width,
-            pData.box.ny * compCanvas.height,
-            pData.box.nw * compCanvas.width,
-            pData.box.nh * compCanvas.height
-          );
-          hintCanvas.width = 0;
-          hintCanvas.height = 0;
-        }
-
-        const compDataUrl = compCanvas.toDataURL('image/jpeg', 0.92);
-        previewDataUrls.push({
-          dataUrl: compDataUrl,
-          widthPt: pData.widthPt,
-          heightPt: pData.heightPt,
-        });
-        fallbackJpegPages.push({
-          jpegBytes: dataUrlToUint8Array(compDataUrl),
-          widthPt: pData.widthPt,
-          heightPt: pData.heightPt,
-          imgWidthPx: compCanvas.width,
-          imgHeightPx: compCanvas.height,
-        });
-        compCanvas.width = 0;
-        compCanvas.height = 0;
       }
 
-      // Primary path: Lossless overlay directly onto original PDF using PDFLib (preserves original vectors & MediaBox)
+      // Primary ultra-fast vector-preserving path: PDFLib overlays crisp 3.5x PNG boxes directly onto original PDF pages
       if (typeof window.PDFLib !== 'undefined' && window.PDFLib.PDFDocument) {
         try {
           const pdfDoc = await window.PDFLib.PDFDocument.load(fileEntry.bytes.slice(0), {
@@ -2396,15 +2539,70 @@
           }
           outBytes = await pdfDoc.save();
         } catch (err) {
-          addLog(`${fileEntry.name}: PDFLib 오버레이 대체 → 내장 PDF 1.4 엔진으로 생성 (${err.message})`, 'warning');
+          addLog(`${fileEntry.name}: PDFLib 오버레이 대체 → 내장 PDF 1.4 엔진 사용 (${err.message})`, 'warning');
         }
       }
 
-      // Fallback path: Pure-JS multi-page JPEG-to-PDF generator at exact original page dimensions
+      // Fallback path if PDFLib is unavailable
       if (!outBytes) {
+        const fallbackJpegPages = [];
+        for (let i = 0; i < fileEntry.pagesData.length; i++) {
+          const pData = fileEntry.pagesData[i];
+          const baseImgUrl =
+            (fileEntry.cachedPages && fileEntry.cachedPages[i] && fileEntry.cachedPages[i].dataUrl) ||
+            pData.pageImageDataUrl;
+          const baseImg = await loadImageFromDataUrl(baseImgUrl);
+          const compScale = 1.8;
+          const compCanvas = document.createElement('canvas');
+          compCanvas.width = Math.round(pData.widthPt * compScale);
+          compCanvas.height = Math.round(pData.heightPt * compScale);
+          const cctx = compCanvas.getContext('2d');
+          cctx.fillStyle = '#FFFFFF';
+          cctx.fillRect(0, 0, compCanvas.width, compCanvas.height);
+          cctx.drawImage(baseImg, 0, 0, compCanvas.width, compCanvas.height);
+
+          const cleanWords = pData.excluded
+            ? []
+            : pData.words.filter(w => (w.word || '').trim() && (w.meaning || '').trim());
+
+          if (cleanWords.length > 0) {
+            const pageFontPt = normalizeFontPt(pData.fontSizePt ?? defaultFontSizePt);
+            const hintCanvas = document.createElement('canvas');
+            drawVocabMemoOnCanvas(
+              hintCanvas,
+              pData.box.nw * pData.widthPt,
+              pData.box.nh * pData.heightPt,
+              cleanWords,
+              boxStyle,
+              3.5,
+              pageFontPt
+            );
+            cctx.drawImage(
+              hintCanvas,
+              pData.box.nx * compCanvas.width,
+              pData.box.ny * compCanvas.height,
+              pData.box.nw * compCanvas.width,
+              pData.box.nh * compCanvas.height
+            );
+            hintCanvas.width = 0;
+            hintCanvas.height = 0;
+          }
+
+          const compDataUrl = compCanvas.toDataURL('image/jpeg', 0.90);
+          fallbackJpegPages.push({
+            jpegBytes: dataUrlToUint8Array(compDataUrl),
+            widthPt: pData.widthPt,
+            heightPt: pData.heightPt,
+            imgWidthPx: compCanvas.width,
+            imgHeightPx: compCanvas.height,
+          });
+          compCanvas.width = 0;
+          compCanvas.height = 0;
+        }
         outBytes = buildSimpleJpegPdf(fallbackJpegPages);
       }
 
+      const elapsedSec = ((performance.now() - t0) / 1000).toFixed(2);
       const gradeTag = (fileEntry.analyzedGrade || el.gradeSelect.value).replace(/\s+/g, '');
       const stem = fileEntry.name.replace(/\.pdf$/i, '');
       const outputName = `${stem}_${gradeTag}_단어메모.pdf`;
@@ -2416,16 +2614,69 @@
         totalWords,
         appliedPages,
         pageCount: fileEntry.pagesData.length,
-        previewPages: previewDataUrls,
+        elapsedSec,
         createdAt: nowTimeString().slice(0, 5),
       };
       fileEntry.status = 'converted';
       fileEntry.progressText = '';
-      addLog(`변환 완료: ${outputName} (${totalWords}개 단어, ${appliedPages}p 적용)`, 'success');
+      addLog(`변환 완료: ${outputName} (${totalWords}단어, ${appliedPages}p 적용, ${elapsedSec}초)`, 'success');
+    }
+
+    async function runBatchConvert(targets) {
+      if (!targets || targets.length === 0) {
+        showToast('변환할 파일이 없습니다. 먼저 어휘 분석을 실행해 주세요.', 'warning');
+        return;
+      }
+
+      const { boxStyle, fontSizePt } = getCurrentSettings();
+      state.isBusy = true;
+      state.isCancelled = false;
+      updateButtonsState();
+      renderSourceList();
+
+      const startTime = performance.now();
+      let doneCount = 0;
+      updateProgressDashboard(true, `${targets.length}개 PDF 파일에 단어 메모를 삽입하는 중...`, 0, 1, 1, 0, 0);
+
+      for (let i = 0; i < targets.length; i++) {
+        if (state.isCancelled) break;
+        const entry = targets[i];
+        const elapsed = (performance.now() - startTime) / 1000;
+        updateProgressDashboard(
+          true,
+          `[PDF 변환 중] ${entry.name} (${i + 1}/${targets.length})...`,
+          (i / targets.length) * 100,
+          1,
+          1,
+          elapsed,
+          i
+        );
+        try {
+          await convertSingleFileToPdf(entry, boxStyle, fontSizePt);
+          doneCount++;
+        } catch (err) {
+          entry.status = 'error';
+          entry.errorMsg = err.message || '변환 오류';
+          entry.progressText = '';
+          addLog(`변환 오류 (${entry.name}): ${entry.errorMsg}`, 'error');
+        }
+        renderSourceList();
+        renderConvertedList();
+      }
+
+      state.isBusy = false;
+      updateProgressDashboard(false);
+      renderSourceList();
+      renderConvertedList();
+      updateButtonsState();
+
+      if (doneCount > 0) {
+        showToast(`${doneCount}개 PDF 변환 완료! 우하단 목록에서 미리보기 및 다운로드가 가능합니다.`, 'success');
+      }
     }
 
     // =========================================================================
-    // 10. File Loading (Folder Picker, Individual PDF, Drag & Drop)
+    // 10. File Loading, UI Rendering & ZIP Download
     // =========================================================================
     async function addLoadedPdfEntries(entries, folderLabel = '') {
       const pdfOnly = entries.filter(
@@ -2454,6 +2705,7 @@
           relativePath: item.relativePath,
           size: item.file.size,
           pageCount: item.cachedPages ? item.cachedPages.length : null,
+          pageRange: '',
           selected: true,
           status: 'waiting',
           progressText: '',
@@ -2461,6 +2713,8 @@
           analyzedGrade: '',
           pagesData: [],
           converted: null,
+          _textPages: 0,
+          _ocrPages: 0,
         };
         state.files.push(entry);
         existingKeys.add(key);
@@ -2504,7 +2758,7 @@
         } else {
           entry.pageCount = 1;
         }
-      } catch (err) {
+      } catch (_) {
         entry.pageCount = 0;
         entry.status = 'error';
         entry.errorMsg = 'PDF를 열 수 없음 (손상/암호화)';
@@ -2572,9 +2826,6 @@
       el.directoryBadge.classList.toggle('hidden', n === 0);
     }
 
-    // =========================================================================
-    // 11. UI Rendering: Left-Bottom (Source) & Right-Bottom (Converted)
-    // =========================================================================
     function getFilteredSourceFiles() {
       const q = state.filterQuery.trim().toLowerCase();
       if (!q) return state.files;
@@ -2624,7 +2875,7 @@
             <p class="text-sm font-semibold text-slate-600">불러온 원본 PDF가 없습니다</p>
             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
               상단에서 <strong>폴더 선택</strong>을 누르거나,<br />
-              주황색 <strong>샘플 문제집 PDF 자동 생성</strong> 버튼으로 바로 체험해 보세요.
+              주황색 <strong>샘플 문제집 PDF 자동 생성</strong> 버튼으로 초고속 분석을 체험해 보세요.
             </p>
           </div>
         `;
@@ -2640,8 +2891,16 @@
 
       visible.forEach(entry => {
         const canReview = entry.pagesData && entry.pagesData.length > 0 && !state.isBusy;
-        const wordTotal = entry.pagesData.reduce((acc, p) => acc + (p.excluded ? 0 : p.words.length), 0);
+        const wordTotal = entry.pagesData.reduce((acc, p) => acc + (p && !p.excluded ? p.words.length : 0), 0);
         const pageStr = entry.pageCount === null ? '확인중' : `${entry.pageCount}p`;
+
+        let modeSummaryHtml = '';
+        if (entry._textPages > 0 || entry._ocrPages > 0) {
+          const badges = [];
+          if (entry._textPages > 0) badges.push(`<span class="text-indigo-700 font-semibold">⚡텍스트 ${entry._textPages}p</span>`);
+          if (entry._ocrPages > 0) badges.push(`<span class="text-amber-700 font-semibold">🖼OCR ${entry._ocrPages}p</span>`);
+          modeSummaryHtml = ` · ${badges.join(' ')}`;
+        }
 
         const card = document.createElement('div');
         card.className = `p-3 rounded-xl border transition flex items-start justify-between gap-2.5 ${
@@ -2659,15 +2918,27 @@
             />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <p class="text-xs sm:text-sm font-bold text-slate-800 truncate max-w-[230px] sm:max-w-[280px]" title="${escapeHtml(entry.name)}">
+                <p class="text-xs sm:text-sm font-bold text-slate-800 truncate max-w-[210px] sm:max-w-[250px]" title="${escapeHtml(entry.name)}">
                   ${escapeHtml(entry.name)}
                 </p>
                 ${getStatusBadgeHtml(entry)}
               </div>
-              <p class="text-[11px] text-slate-500 truncate mt-0.5" title="${escapeHtml(entry.relativePath)}">
-                ${escapeHtml(entry.relativePath)} · ${pageStr} · ${formatBytes(entry.size)}
-                ${entry.pagesData.length > 0 ? `<span class="text-indigo-600 font-semibold ml-1">· ${wordTotal}단어</span>` : ''}
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">
+                ${pageStr} · ${formatBytes(entry.size)}
+                ${entry.pagesData.length > 0 ? `<span class="text-emerald-700 font-bold ml-1">· ${wordTotal}단어</span>` : ''}
+                ${modeSummaryHtml}
               </p>
+              <div class="mt-1.5 flex items-center gap-1.5">
+                <span class="text-[10px] font-bold text-slate-500 shrink-0">페이지 범위:</span>
+                <input
+                  type="text"
+                  data-range-id="${entry.id}"
+                  value="${escapeHtml(entry.pageRange || '')}"
+                  ${state.isBusy ? 'disabled' : ''}
+                  placeholder="전역 설정 따름 (예: 2-8)"
+                  class="w-36 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
               ${entry.errorMsg ? `<p class="text-[11px] text-rose-600 mt-0.5">${escapeHtml(entry.errorMsg)}</p>` : ''}
             </div>
           </div>
@@ -2716,6 +2987,13 @@
         });
       });
 
+      el.sourceListContainer.querySelectorAll('[data-range-id]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const item = state.files.find(f => f.id === inp.dataset.rangeId);
+          if (item) item.pageRange = inp.value;
+        });
+      });
+
       el.sourceListContainer.querySelectorAll('[data-review-id]').forEach(btn => {
         btn.addEventListener('click', () => openReviewModal(btn.dataset.reviewId));
       });
@@ -2744,7 +3022,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             </div>
-            <p class="text-sm font-semibold text-slate-600">변환된 PDF가 여기에 표시됩니다</p>
+            <p class="text-sm font-semibold text-slate-600">변환 완료된 PDF가 여기에 표시됩니다</p>
             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
               좌측에서 <strong>1. 일괄 어휘 분석</strong> → <strong>검수하기</strong> 후<br />
               <strong>2. 일괄 PDF 변환</strong>을 누르면 원본 규격 그대로 완성됩니다.
@@ -2773,10 +3051,10 @@
                 ${escapeHtml(c.outputName)}
               </p>
               <div class="flex items-center gap-1.5 flex-wrap mt-0.5 text-[11px] text-slate-600">
-                <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">총 ${c.totalWords}단어 삽입</span>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">총 ${c.totalWords}단어</span>
                 <span>${c.pageCount}p (${c.appliedPages}p 적용)</span>
+                <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">⚡ ${c.elapsedSec}초</span>
                 <span>· ${formatBytes(c.blob.size)}</span>
-                <span>· ${c.createdAt}</span>
               </div>
             </div>
           </div>
@@ -2824,116 +3102,6 @@
       el.downloadZipBtn.disabled = state.isBusy || convertedAny.length === 0;
     }
 
-    // =========================================================================
-    // 12. Batch Operations: Analyze, Convert & ZIP Download
-    // =========================================================================
-    async function runBatchAnalyze() {
-      const targets = state.files.filter(f => f.selected && f.status !== 'error');
-      if (targets.length === 0) {
-        showToast('어휘 분석할 PDF 파일을 먼저 체크해 주세요.', 'warning');
-        return;
-      }
-
-      const settings = getCurrentSettings();
-      state.isBusy = true;
-      state.isCancelled = false;
-      state.abortController = new AbortController();
-      updateButtonsState();
-      renderSourceList();
-
-      let totalPages = 0;
-      for (const f of targets) {
-        if (f.pageCount === null) await inspectPdfPageCount(f);
-        totalPages += Math.max(1, f.pageCount || 1);
-      }
-
-      const tracker = { total: totalPages, done: 0 };
-      setGlobalProgress(true, `${targets.length}개 PDF의 어휘 분석 및 빈 공간 탐지를 시작합니다...`, 0);
-      addLog(`일괄 어휘 분석 시작 (${targets.length}개 파일, 기준: ${settings.grade})`);
-
-      let okCount = 0;
-      for (const entry of targets) {
-        if (state.isCancelled) break;
-        if (entry.status === 'error') continue;
-        try {
-          await analyzeSingleFile(entry, settings, tracker);
-          okCount++;
-        } catch (err) {
-          if (err.name === 'AbortError' || state.isCancelled) {
-            entry.status = entry.pagesData.length > 0 ? 'needs_review' : 'waiting';
-            entry.progressText = '';
-            break;
-          }
-          entry.status = 'error';
-          entry.errorMsg = err.message || '분석 오류';
-          entry.progressText = '';
-          addLog(`분석 오류 (${entry.name}): ${entry.errorMsg}`, 'error');
-        }
-        renderSourceList();
-      }
-
-      state.isBusy = false;
-      setGlobalProgress(false);
-      renderSourceList();
-      updateButtonsState();
-
-      if (state.isCancelled) {
-        addLog('사용자에 의해 어휘 분석이 중지되었습니다.', 'warning');
-        showToast('어휘 분석 작업이 중지되었습니다.', 'warning');
-      } else if (okCount > 0) {
-        addLog(`일괄 어휘 분석 완료 (${okCount}개 파일). '검수하기'로 단어와 위치를 확인하세요.`, 'success');
-        showToast(`${okCount}개 파일 분석 완료! '검수하기' 버튼으로 단어·위치를 확인하거나 바로 변환할 수 있습니다.`, 'success');
-      }
-    }
-
-    async function runBatchConvert(targets) {
-      if (!targets || targets.length === 0) {
-        showToast('변환할 파일이 없습니다. 먼저 어휘 분석을 실행해 주세요.', 'warning');
-        return;
-      }
-
-      const { boxStyle, fontSizePt } = getCurrentSettings();
-      state.isBusy = true;
-      state.isCancelled = false;
-      updateButtonsState();
-      renderSourceList();
-
-      let doneCount = 0;
-      setGlobalProgress(true, `${targets.length}개 PDF 파일에 컴팩트 단어 메모를 삽입하는 중...`, 0);
-      addLog(`일괄 PDF 변환 시작 (${targets.length}개 파일, 기본 글자: ${fontSizePt.toFixed(1)}pt, 스타일: ${boxStyle})`);
-
-      for (let i = 0; i < targets.length; i++) {
-        if (state.isCancelled) break;
-        const entry = targets[i];
-        setGlobalProgress(
-          true,
-          `[PDF 변환 중] ${entry.name} (${i + 1}/${targets.length})...`,
-          (i / targets.length) * 100
-        );
-        try {
-          await convertSingleFileToPdf(entry, boxStyle, fontSizePt);
-          doneCount++;
-        } catch (err) {
-          entry.status = 'error';
-          entry.errorMsg = err.message || '변환 오류';
-          entry.progressText = '';
-          addLog(`변환 오류 (${entry.name}): ${entry.errorMsg}`, 'error');
-        }
-        renderSourceList();
-        renderConvertedList();
-      }
-
-      state.isBusy = false;
-      setGlobalProgress(false);
-      renderSourceList();
-      renderConvertedList();
-      updateButtonsState();
-
-      if (doneCount > 0) {
-        showToast(`${doneCount}개 PDF 변환 완료! 우하단 목록에서 미리보기 및 다운로드가 가능합니다.`, 'success');
-      }
-    }
-
     async function downloadAllAsZip() {
       const converted = state.files.filter(f => f.converted !== null);
       if (converted.length === 0) return;
@@ -2965,7 +3133,6 @@
           }
         }
 
-        // Pure-JS Store-mode ZIP fallback
         if (!zipBlob) {
           zipBlob = buildPureJsZipBlob(zipEntries);
         }
@@ -2985,7 +3152,7 @@
     }
 
     // =========================================================================
-    // 13. Pre-Conversion Review Modal (Interactive Drag/Resize + Word Editor)
+    // 11. Pre-Conversion Review Modal (Interactive Drag/Resize + Word Editor)
     // =========================================================================
     async function openReviewModal(fileId) {
       try {
@@ -2998,7 +3165,7 @@
         }
 
         state.review.fileId = fileId;
-        const firstWordPage = entry.pagesData.findIndex(p => p.words.length > 0);
+        const firstWordPage = entry.pagesData.findIndex(p => p && p.words.length > 0);
         state.review.pageIdx = firstWordPage >= 0 ? firstWordPage : 0;
 
         if (!entry.cachedPages && entry.bytes) {
@@ -3048,9 +3215,20 @@
       el.reviewNextCandidateBtn.disabled = !pageData.candidates || pageData.candidates.length <= 1;
       el.reviewNextCandidateBtn.classList.toggle('opacity-40', el.reviewNextCandidateBtn.disabled);
 
+      // Update per-page hybrid extraction mode badge
+      if (pageData.extractionMode === 'text') {
+        el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800';
+        el.reviewPageModeBadge.textContent = '⚡텍스트 고속';
+      } else if (pageData.extractionMode === 'ocr') {
+        el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        el.reviewPageModeBadge.textContent = '🖼스캔 OCR';
+      } else {
+        el.reviewPageModeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
+        el.reviewPageModeBadge.textContent = '건너뜀 페이지';
+      }
+
       renderReviewPagePills(entry);
 
-      // Draw original page onto review canvas
       const containerW = el.reviewStageWrapper.parentElement.clientWidth || 560;
       const displayW = clampNum(containerW - 36, 300, 580);
       const displayH = Math.round(displayW * (pageData.heightPt / pageData.widthPt));
@@ -3072,13 +3250,13 @@
         (entry.cachedPages && entry.cachedPages[state.review.pageIdx] && entry.cachedPages[state.review.pageIdx].dataUrl) ||
         pageData.pageImageDataUrl;
 
-      if (cachedImgUrl) {
-        const img = await loadImageFromDataUrl(cachedImgUrl);
-        ctx.drawImage(img, 0, 0, displayW, displayH);
-      } else if (state.review.pdfJsDoc) {
+      if (state.review.pdfJsDoc) {
         const pdfPage = await state.review.pdfJsDoc.getPage(pageData.pageNum);
         const vp = pdfPage.getViewport({ scale: displayW / pageData.widthPt });
         await pdfPage.render({ canvasContext: ctx, viewport: vp }).promise;
+      } else if (cachedImgUrl) {
+        const img = await loadImageFromDataUrl(cachedImgUrl);
+        ctx.drawImage(img, 0, 0, displayW, displayH);
       }
 
       el.reviewExcludeToggle.checked = pageData.excluded;
@@ -3160,7 +3338,6 @@
       el.reviewExcludeToggle.checked = false;
       pageData.words.push({ word, meaning });
 
-      // If this page previously had 0 words, ensure blank space is detected cleanly
       if (wasEmptyOrExcluded && (!pageData.candidates || pageData.candidates.length === 0)) {
         const info = detectBlankRegionsFromCanvas(el.reviewPageCanvas);
         pageData.candidates = info.candidates;
@@ -3198,20 +3375,22 @@
     function renderReviewPagePills(entry) {
       el.reviewPagePills.innerHTML = '';
       entry.pagesData.forEach((p, idx) => {
+        if (!p) return;
         const active = idx === state.review.pageIdx;
         const dot = p.excluded || p.words.length === 0
           ? 'bg-slate-300'
           : p.spaceWarning
             ? 'bg-amber-500'
             : 'bg-emerald-500';
+        const modeIcon = p.extractionMode === 'text' ? '⚡' : p.extractionMode === 'ocr' ? '🖼' : '';
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shrink-0 cursor-pointer ${
+        btn.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shrink-0 cursor-pointer ${
           active
             ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
             : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
         }`;
-        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : dot}"></span><span>${idx + 1}p (${p.excluded ? '제외' : p.words.length})</span>`;
+        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : dot}"></span><span>${modeIcon}${idx + 1}p (${p.excluded ? '제외' : p.words.length})</span>`;
         btn.addEventListener('click', () => {
           state.review.pageIdx = idx;
           renderReviewCurrentPage();
@@ -3302,42 +3481,13 @@
         row.className = 'flex items-center gap-1.5 p-2 rounded-xl border border-slate-200 bg-white hover:border-indigo-200 transition';
         row.innerHTML = `
           <div class="flex flex-col shrink-0">
-            <button
-              type="button"
-              data-up-idx="${idx}"
-              ${isFirst ? 'disabled' : ''}
-              title="위로 이동"
-              class="text-[10px] leading-none px-1 py-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-25 cursor-pointer"
-            >▲</button>
-            <button
-              type="button"
-              data-down-idx="${idx}"
-              ${isLast ? 'disabled' : ''}
-              title="아래로 이동"
-              class="text-[10px] leading-none px-1 py-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-25 cursor-pointer"
-            >▼</button>
+            <button type="button" data-up-idx="${idx}" ${isFirst ? 'disabled' : ''} title="위로 이동" class="text-[10px] leading-none px-1 py-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-25 cursor-pointer">▲</button>
+            <button type="button" data-down-idx="${idx}" ${isLast ? 'disabled' : ''} title="아래로 이동" class="text-[10px] leading-none px-1 py-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-25 cursor-pointer">▼</button>
           </div>
           <span class="text-[11px] font-bold text-slate-400 w-4 text-center shrink-0">${idx + 1}</span>
-          <input
-            type="text"
-            value="${escapeHtml(item.word)}"
-            placeholder="영단어"
-            data-word-idx="${idx}"
-            class="w-[38%] rounded-lg border border-slate-200 px-2 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <input
-            type="text"
-            value="${escapeHtml(item.meaning)}"
-            placeholder="한글 뜻"
-            data-meaning-idx="${idx}"
-            class="flex-1 min-w-0 rounded-lg border border-slate-200 px-2 py-1.5 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <button
-            type="button"
-            data-del-idx="${idx}"
-            title="삭제"
-            class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 cursor-pointer"
-          >
+          <input type="text" value="${escapeHtml(item.word)}" placeholder="영단어" data-word-idx="${idx}" class="w-[38%] rounded-lg border border-slate-200 px-2 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="text" value="${escapeHtml(item.meaning)}" placeholder="한글 뜻" data-meaning-idx="${idx}" class="flex-1 min-w-0 rounded-lg border border-slate-200 px-2 py-1.5 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="button" data-del-idx="${idx}" title="삭제" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -3517,7 +3667,7 @@
     }
 
     // =========================================================================
-    // 14. Converted Final PDF Preview Modal
+    // 12. Converted Final PDF Preview Modal (Renders actual generated PDF bytes)
     // =========================================================================
     async function openFinalPreviewModal(fileId) {
       try {
@@ -3531,13 +3681,10 @@
 
         state.preview.fileId = fileId;
         state.preview.pageIdx = 0;
-
-        if (!entry.converted.previewPages || entry.converted.previewPages.length === 0) {
-          state.preview.pdfJsDoc = await loadPdfJsDocumentSafe(entry.converted.bytes);
-        }
+        state.preview.pdfJsDoc = await loadPdfJsDocumentSafe(entry.converted.bytes);
 
         el.previewModalTitle.textContent = entry.converted.outputName;
-        el.previewModalSub.textContent = `원본 규격 유지 · 총 ${entry.converted.totalWords}단어 삽입 (${entry.converted.appliedPages}페이지 적용)`;
+        el.previewModalSub.textContent = `원본 규격 유지 · 총 ${entry.converted.totalWords}단어 삽입 (${entry.converted.appliedPages}페이지 적용 · ${entry.converted.elapsedSec}초)`;
         el.previewModal.classList.remove('hidden');
 
         await renderFinalPreviewPage();
@@ -3571,21 +3718,7 @@
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const targetW = clampNum(window.innerWidth - 72, 300, 720);
 
-      if (entry.converted.previewPages && entry.converted.previewPages[idx]) {
-        const pp = entry.converted.previewPages[idx];
-        const targetH = Math.round(targetW * (pp.heightPt / pp.widthPt));
-        el.previewPdfCanvas.width = Math.round(targetW * dpr);
-        el.previewPdfCanvas.height = Math.round(targetH * dpr);
-        el.previewPdfCanvas.style.width = `${targetW}px`;
-        el.previewPdfCanvas.style.height = `${targetH}px`;
-
-        const img = await loadImageFromDataUrl(pp.dataUrl);
-        const ctx = el.previewPdfCanvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, targetW, targetH);
-        ctx.drawImage(img, 0, 0, targetW, targetH);
-      } else if (state.preview.pdfJsDoc) {
+      if (state.preview.pdfJsDoc) {
         const page = await state.preview.pdfJsDoc.getPage(idx + 1);
         const baseVp = page.getViewport({ scale: 1.0 });
         const vp = page.getViewport({ scale: targetW / baseVp.width });
@@ -3599,47 +3732,95 @@
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, vp.width, vp.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      } else {
+        // Fallback composite render if PDF.js is unavailable
+        const pData = entry.pagesData[idx];
+        const targetH = Math.round(targetW * (pData.heightPt / pData.widthPt));
+        el.previewPdfCanvas.width = Math.round(targetW * dpr);
+        el.previewPdfCanvas.height = Math.round(targetH * dpr);
+        el.previewPdfCanvas.style.width = `${targetW}px`;
+        el.previewPdfCanvas.style.height = `${targetH}px`;
+
+        const ctx = el.previewPdfCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetW, targetH);
+
+        const baseImg = await loadImageFromDataUrl(pData.pageImageDataUrl);
+        ctx.drawImage(baseImg, 0, 0, targetW, targetH);
+
+        const cleanWords = pData.excluded ? [] : pData.words.filter(w => (w.word || '').trim() && (w.meaning || '').trim());
+        if (cleanWords.length > 0) {
+          const hintCanvas = document.createElement('canvas');
+          drawVocabMemoOnCanvas(
+            hintCanvas,
+            pData.box.nw * pData.widthPt,
+            pData.box.nh * pData.heightPt,
+            cleanWords,
+            el.boxStyleSelect.value,
+            3.0,
+            normalizeFontPt(pData.fontSizePt ?? el.fontSizeSelect.value)
+          );
+          ctx.drawImage(
+            hintCanvas,
+            pData.box.nx * targetW,
+            pData.box.ny * targetH,
+            pData.box.nw * targetW,
+            pData.box.nh * targetH
+          );
+          hintCanvas.width = 0;
+          hintCanvas.height = 0;
+        }
       }
     }
 
     // =========================================================================
-    // 15. Event Listeners & Initialization
+    // 13. Event Listeners & Initialization
     // =========================================================================
+    function syncHeaderBadges() {
+      const m = getActiveModelName();
+      const c = el.concurrencySelect.value;
+      el.headerModelBadge.textContent = m;
+      el.headerConcurrencyBadge.textContent = `${c}개 병렬`;
+      const hasKey = Boolean(getActiveApiKey());
+      el.apiStatusDot.className = `w-2 h-2 rounded-full ${hasKey ? 'bg-emerald-400' : 'bg-slate-400'}`;
+    }
+
     function initApp() {
-      // Load saved optional API key
       try {
-        const saved = localStorage.getItem(STORAGE_KEY_API);
-        if (saved) {
-          el.apiKeyInput.value = saved;
-          el.apiKeyStatus.classList.remove('hidden');
+        const savedKey = localStorage.getItem(STORAGE_KEY_API);
+        if (savedKey) el.apiKeyInput.value = savedKey;
+        const savedModel = localStorage.getItem(STORAGE_KEY_MODEL);
+        if (savedModel && Array.from(el.modelSelect.options).some(o => o.value === savedModel)) {
+          el.modelSelect.value = savedModel;
         }
       } catch (_) {}
+      syncHeaderBadges();
 
-      el.toggleApiBtn.addEventListener('click', () => el.apiKeyPanel.classList.toggle('hidden'));
+      // API Key & Model Modal
+      el.openApiModalBtn.addEventListener('click', () => el.apiModal.classList.remove('hidden'));
+      el.closeApiModalBtn.addEventListener('click', () => el.apiModal.classList.add('hidden'));
       el.saveApiKeyBtn.addEventListener('click', () => {
         const k = el.apiKeyInput.value.trim();
+        const m = el.modelSelect.value;
         try {
-          if (k) {
-            localStorage.setItem(STORAGE_KEY_API, k);
-            el.apiKeyStatus.classList.remove('hidden');
-            showToast('Gemini API 키가 저장되었습니다.', 'success');
-          } else {
-            localStorage.removeItem(STORAGE_KEY_API);
-            el.apiKeyStatus.classList.add('hidden');
-            showToast('API 키를 초기화했습니다.', 'info');
-          }
-        } catch (_) {
-          showToast('현재 세션에 적용되었습니다.', 'info');
-        }
+          if (k) localStorage.setItem(STORAGE_KEY_API, k);
+          else localStorage.removeItem(STORAGE_KEY_API);
+          localStorage.setItem(STORAGE_KEY_MODEL, m);
+        } catch (_) {}
+        syncHeaderBadges();
+        el.apiModal.classList.add('hidden');
+        showToast(`설정 저장 완료 (모델: ${m})`, 'success');
       });
       el.clearApiKeyBtn.addEventListener('click', () => {
         el.apiKeyInput.value = '';
         try { localStorage.removeItem(STORAGE_KEY_API); } catch (_) {}
-        el.apiKeyStatus.classList.add('hidden');
-        showToast('API 키를 초기화했습니다.', 'info');
+        syncHeaderBadges();
+        showToast('저장된 API 키를 초기화했습니다.', 'info');
       });
+      el.concurrencySelect.addEventListener('change', syncHeaderBadges);
 
-      // Sample PDF generator button
+      // Sample PDF generator
       el.generateSampleBtn.addEventListener('click', () => {
         generateSampleWorkbooks().catch(err => {
           addLog(`샘플 생성 예외: ${err.message}`, 'error');
@@ -3684,14 +3865,13 @@
         }
       });
 
-      // Directory input box filtering
       el.directoryInput.addEventListener('input', (e) => {
         const raw = e.target.value.trim();
         state.filterQuery = raw.startsWith('📁 ') ? '' : raw;
         renderSourceList();
       });
 
-      // Drag & Drop binding for both top bar and left panel
+      // Drag & Drop binding
       const bindDrop = (node) => {
         ['dragenter', 'dragover'].forEach(ev => {
           node.addEventListener(ev, (e) => {
@@ -3720,7 +3900,6 @@
       bindDrop(el.directoryDropZone);
       bindDrop(el.leftPanelDrop);
 
-      // Select All & Clear Source
       el.selectAllCheckbox.addEventListener('change', () => {
         const checked = el.selectAllCheckbox.checked;
         getFilteredSourceFiles().forEach(f => {
@@ -3743,7 +3922,6 @@
         addLog('원본 및 변환 PDF 목록을 비웠습니다.', 'info');
       });
 
-      // Batch Analyze, Convert, Cancel & ZIP Download
       el.batchAnalyzeBtn.addEventListener('click', () => {
         runBatchAnalyze().catch(err => {
           addLog(`일괄 분석 예외: ${err.message}`, 'error');
@@ -3764,9 +3942,7 @@
       el.cancelTaskBtn.addEventListener('click', () => {
         if (!state.isBusy) return;
         state.isCancelled = true;
-        if (state.abortController) {
-          state.abortController.abort();
-        }
+        if (state.abortController) state.abortController.abort();
         addLog('작업 중지 요청됨...', 'warning');
       });
 
@@ -3777,13 +3953,11 @@
         });
       });
 
-      // Collapsible Activity Log Toggle
       el.toggleLogBtn.addEventListener('click', () => {
         const isHidden = el.activityLogBody.classList.toggle('hidden');
         el.toggleLogLabel.textContent = isHidden ? '펼치기 ▼' : '접기 ▲';
       });
 
-      // Global Font Size (- / + 0.5pt) & Style Sync
       const stepGlobalFont = (delta) => {
         const nextPt = normalizeFontPt(parseFloat(el.fontSizeSelect.value) + delta);
         el.fontSizeSelect.value = nextPt.toFixed(1);
@@ -3810,10 +3984,8 @@
       el.boxStyleSelect.addEventListener('change', (e) => syncBoxStyle(e.target.value));
       el.reviewStyleSelect.addEventListener('change', (e) => syncBoxStyle(e.target.value));
 
-      // Review Modal Fine Font Size Controller
-      el.reviewFontSlider.addEventListener('input', (e) => {
-        applyFontSizeToReviewPage(parseFloat(e.target.value));
-      });
+      // Review Modal Fine Font Size Controls
+      el.reviewFontSlider.addEventListener('input', (e) => applyFontSizeToReviewPage(parseFloat(e.target.value)));
       el.reviewFontDecBtn.addEventListener('click', () => {
         const ctxInfo = getReviewContext();
         const cur = ctxInfo ? (ctxInfo.pageData.fontSizePt ?? normalizeFontPt(el.fontSizeSelect.value)) : DEFAULT_FONT_PT;
@@ -3835,6 +4007,7 @@
         const styleMode = el.reviewStyleSelect.value || 'bordered';
 
         entry.pagesData.forEach(p => {
+          if (!p) return;
           p.fontSizePt = targetPt;
           if (el.reviewAutoFitToggle.checked && p.words.length > 0) {
             const reg = (p.candidates && p.candidates[p.candidateIdx]) || p.box;
@@ -3846,7 +4019,6 @@
         showToast(`${targetPt.toFixed(1)}pt 글자 크기를 '${entry.name}' 전체 페이지(${entry.pagesData.length}p)에 적용했습니다.`, 'success');
       });
 
-      // Review Modal Controls
       el.closeReviewBtn.addEventListener('click', closeReviewModal);
       el.reviewPrevPage.addEventListener('click', () => {
         if (state.review.pageIdx > 0) {
@@ -3928,22 +4100,25 @@
         }
       });
 
-      // Escape key closes active modal
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (!el.previewModal.classList.contains('hidden')) closeFinalPreviewModal();
+          if (!el.apiModal.classList.contains('hidden')) el.apiModal.classList.add('hidden');
+          else if (!el.previewModal.classList.contains('hidden')) closeFinalPreviewModal();
           else if (!el.reviewModal.classList.contains('hidden')) closeReviewModal();
         }
       });
 
-      // Initial render
       renderSourceList();
       renderConvertedList();
       updateButtonsState();
-      addLog('프로그램 준비 완료 — 폴더를 선택하거나 샘플 문제집 PDF 자동 생성 버튼을 눌러주세요.');
+      addLog('초고속 엔진 준비 완료 — 폴더를 선택하거나 샘플 문제집 PDF 자동 생성 버튼을 눌러주세요.');
     }
 
-    window.addEventListener('DOMContentLoaded', initApp);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
